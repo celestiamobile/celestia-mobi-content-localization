@@ -59,6 +59,7 @@
 <div class="preface feedback feedback-info">
     <strong>Quick start:</strong> a <code>.celx</code> script runs as a Lua coroutine. Time-blocking is done with <code>wait(seconds)</code>; the script can call any of the methods below to manipulate the scene. The top-level objects available at script start are <code>celestia</code> (the simulation), and accessors that fetch others like <code>celestia:getobserver()</code> for the camera.
   </div>
+  <p class="lead">API reference checked against <a href="https://github.com/celestiamobile/Celestia/commit/4d8d724930b59e10eae9b2ba93266540f193fe17" target="_blank" rel="noopener"><code>4d8d724</code></a> (<code>origin/main</code>, 2026-11-22), including changes since the previously documented <a href="https://github.com/CelestiaProject/Celestia/commit/8b23eb6f0d324d6d01eb3ba0374558eb982f210c" target="_blank" rel="noopener"><code>8b23eb6</code></a>. Later development-branch APIs are not included.</p>
   <nav class="toc content-card" aria-label="API sections">
     <a class="button-outline" href="#celestia">celestia<small>146</small></a>
     <a class="button-outline" href="#observer">observer<small>41</small></a>
@@ -219,7 +220,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">getambient()</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Get ambient light level.</div>
+      <div class="desc">Get ambient light level. The renderer default is now <code>0.0</code> (previously <code>0.1</code>); configuration or scripts may override it.</div>
 
     <div class="returns-label">returns</div>
     <ul class="params returns">
@@ -504,7 +505,7 @@
 
     <div class="returns-label">returns</div>
     <ul class="params returns">
-    <li><span class="ppos">ret 1</span> <span class="ptype">string</span> <span class="pdesc">One of <code>"blackbody_d65"</code>, <code>"enhanced"</code>, <code>"sunwhite"</code>, <code>"vegawhite"</code>.</span></li>
+    <li><span class="ppos">ret 1</span> <span class="ptype">string</span> <span class="pdesc">One of <code>"illuminant_e"</code>, <code>"blackbody_d65"</code>, <code>"enhanced"</code>, <code>"sunwhite"</code>, <code>"vegawhite"</code>. <code>"illuminant_e"</code> is returned since <a href="https://github.com/CelestiaProject/Celestia/commit/d81b838012c6807113d22b29b92ef27f17b5d103" target="_blank" rel="noopener"><code>d81b838</code></a>.</span></li>
     </ul>
     </div>
     <div class="method content-card">
@@ -594,7 +595,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">gettintsaturation()</span><span class="since"><a href="https://github.com/CelestiaProject/Celestia/commit/60b7c85a923490a4de817aaaf17259ae2e03f465" target="_blank" rel="noopener" title="Introduced in commit 60b7c85a923490a4de817aaaf17259ae2e03f465">since <code>60b7c85</code></a></span></div>
-      <div class="desc">Get saturation of tinted illumination (0.0–1.0).</div>
+      <div class="desc">Get saturation of tinted illumination (0.0–1.0). The renderer default is now <code>1.0</code> (previously <code>0.5</code>); configuration or scripts may override it. Illumination uses the selected star color table.</div>
 
     <div class="returns-label">returns</div>
     <ul class="params returns">
@@ -755,7 +756,12 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">newposition(…, …, …)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Construct a `position` from three components (in micro-light-years, the celx native unit) or three R128 base-64 strings.</div>
+      <div class="desc">Construct a <code>position</code> from three components. Each component may be a number in micro-light-years (the CELX native unit) or an R128 base-64 string. Since <a href="https://github.com/CelestiaProject/Celestia/commit/2f622ae77c09c3ac95448f87532054146051b877" target="_blank" rel="noopener"><code>2f622ae</code></a>, an invalid base-64 component raises a Lua error instead of silently decoding to a value.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">x</span> <span class="ptype">number | string</span> <span class="pdesc">X component, as a number in micro-light-years or an R128 base-64 string.</span></li>
+    <li><span class="ppos">arg 2</span> <span class="pname">y</span> <span class="ptype">number | string</span> <span class="pdesc">Y component, using the same formats as X.</span></li>
+    <li><span class="ppos">arg 3</span> <span class="pname">z</span> <span class="ptype">number | string</span> <span class="pdesc">Z component, using the same formats as X.</span></li>
+    </ul>
 
     <div class="returns-label">returns</div>
     <ul class="params returns">
@@ -1124,7 +1130,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">setlabelcolor(…, …, …, …)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Set the color of a named label class.</div>
+      <div class="desc">Set the color of a named label class. Returns no values (corrected in <a href="https://github.com/CelestiaProject/Celestia/commit/3ce29915a469f1948346ac75107ac9d387a258bf" target="_blank" rel="noopener"><code>3ce2991</code></a>). An unknown class logs a warning and leaves colors unchanged; it does not raise a Lua error.</div>
     <ul class="params">
     <li><span class="ppos">arg 1</span> <span class="pname">key</span> <span class="ptype">string</span> <span class="pdesc">Label class name.</span></li>
     <li><span class="ppos">arg 2</span> <span class="pname">r</span> <span class="ptype">number</span> <span class="punit">0.0–1.0</span></li>
@@ -1152,7 +1158,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">setlinecolor(…, …, …, …)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Set the color of a named line element.</div>
+      <div class="desc">Set the color of a named line element. Returns no values (corrected in <a href="https://github.com/CelestiaProject/Celestia/commit/3ce29915a469f1948346ac75107ac9d387a258bf" target="_blank" rel="noopener"><code>3ce2991</code></a>). An unknown name logs a warning and leaves colors unchanged; it does not raise a Lua error.</div>
     <ul class="params">
     <li><span class="ppos">arg 1</span> <span class="pname">name</span> <span class="ptype">string</span> <span class="pdesc">Line element name (e.g. &quot;EclipticLine&quot;).</span></li>
     <li><span class="ppos">arg 2</span> <span class="pname">r</span> <span class="ptype">number</span> <span class="punit">0.0–1.0</span></li>
@@ -1231,9 +1237,9 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">setstarcolor(…)</span><span class="since"><a href="https://github.com/CelestiaProject/Celestia/commit/60a75b9abca3b742ad81f95f7100676942db6e3c" target="_blank" rel="noopener" title="Introduced in commit 60a75b9abca3b742ad81f95f7100676942db6e3c">since <code>60a75b9</code></a></span></div>
-      <div class="desc">Set the star color table.</div>
+      <div class="desc">Set the star color table. Since <a href="https://github.com/CelestiaProject/Celestia/commit/76e562437333d928914f00b78cd3949ceba6c6da" target="_blank" rel="noopener"><code>76e5624</code></a>, this table also determines the color of stellar illumination; sunlight is no longer independently forced to white. Use <code>settintsaturation()</code> to control the illumination's color strength.</div>
     <ul class="params">
-    <li><span class="ppos">arg 1</span> <span class="pname">table</span> <span class="ptype">string</span> <span class="pdesc">One of <code>"blackbody_d65"</code>, <code>"enhanced"</code>, <code>"sunwhite"</code>, <code>"vegawhite"</code>.</span></li>
+    <li><span class="ppos">arg 1</span> <span class="pname">table</span> <span class="ptype">string</span> <span class="pdesc">One of <code>"illuminant_e"</code>, <code>"blackbody_d65"</code>, <code>"enhanced"</code>, <code>"sunwhite"</code>, <code>"vegawhite"</code>. <code>"illuminant_e"</code> selects the equal-energy white point and is available since <a href="https://github.com/CelestiaProject/Celestia/commit/8185277bc74db26b438bf3dc00311ebaa77df4f7" target="_blank" rel="noopener"><code>8185277</code></a>.</span></li>
     </ul>
 
     </div>
@@ -1297,7 +1303,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">settintsaturation(…)</span><span class="since"><a href="https://github.com/CelestiaProject/Celestia/commit/60b7c85a923490a4de817aaaf17259ae2e03f465" target="_blank" rel="noopener" title="Introduced in commit 60b7c85a923490a4de817aaaf17259ae2e03f465">since <code>60b7c85</code></a></span></div>
-      <div class="desc">Set saturation of tinted illumination (0.0–1.0).</div>
+      <div class="desc">Set saturation of tinted illumination (0.0–1.0). <code>0.0</code> gives white illumination; <code>1.0</code> uses the full color from the selected star color table.</div>
     <ul class="params">
     <li><span class="ppos">arg 1</span> <span class="pname">saturation</span> <span class="ptype">number</span> <span class="punit">0.0–1.0</span></li>
     </ul>
@@ -1305,7 +1311,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">seturl(<i>1…2 args</i>)</span><span class="since" title="Available in Celestia 1.6.1 or later">since 1.6.1</span></div>
-      <div class="desc">Navigate to a <code>cel://</code> URL describing a saved camera state. The optional observer scopes the navigation to a specific view; otherwise the active observer is used.</div>
+      <div class="desc">Navigate to a <code>cel://</code> URL describing a saved camera state. The optional observer scopes the navigation to a specific view; otherwise the active observer is used. Since <a href="https://github.com/CelestiaProject/Celestia/commit/656b7de96810e0de4078293129764c23df84a6f1" target="_blank" rel="noopener"><code>656b7de</code></a>, URLs may omit the time path component when <code>tsrc=1</code> (simulation time) or <code>tsrc=2</code> (system time); URL time (<code>tsrc=0</code>, the default) still requires it. Unknown query parameters are ignored. <code>geturl()</code> continues to include the time for backward compatibility.</div>
     <ul class="params">
     <li><span class="ppos">arg 1</span> <span class="pname">url</span> <span class="ptype">string</span> <span class="pdesc">A cel:// URL.</span></li>
     <li><span class="ppos">arg 2</span> <span class="pname">observer</span> <span class="ptype">observer</span> <span class="pdesc">Optional. Observer whose view to navigate. Defaults to the active observer.</span></li>
