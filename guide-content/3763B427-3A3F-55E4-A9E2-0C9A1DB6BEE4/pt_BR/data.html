@@ -1,5 +1,5 @@
 <script type="text/javascript" src="{0}"></script>
-<p>Preencha todos os campos marcados como obrigatórios. Preencha os campos opcionais somente quando for absolutamente necessário. Seu envio será rejeitado se você preencher um campo opcional sem uma necessidade real.</p>
+<p>Primeiro escolha se deseja atualizar, remover ou criar um complemento.</p>
 <div class="stack"><div id="github-sign-in-button" class="action-row" style="display:none;"><button class="button-filled" id="github-sign-in-button-button">Entrar com o GitHub</button></div>
 <div id="addon-submission-area" class="stack"><div id="addon-submission-form" class="form-fields stack"></div><div class="action-row form-actions"><button id="addon-submit-button" disabled class="button-filled">Enviar</button></div><p id="addon-submission-status" class="feedback feedback-info" role="status" aria-live="polite" style="display:none;"></p><progress id="addon-submission-progress" class="form-progress" value="0" max="100" aria-label="Progresso do envio" style="display:none;"></progress></div>
 <p id="error-information-text" class="feedback feedback-error" role="alert" style="display:none;"></p></div>
@@ -69,49 +69,109 @@ CelestiaCloudKitManager.loadCategories = function() {
 }
 
 CelestiaCloudKitManager.onDataFetched = function(categories) {
+  const messages = {
+    "idPrefixError": "Informe um prefixo de ID com 1 a 8 caracteres (0-9 e A-F maiúsculas) ou deixe em branco. Não informe um ID completo ao criar um complemento.",
+    "idLabel": "ID do complemento",
+    "changeRichDescription": "Alterar descrição rica",
+    "mode": "O que você deseja enviar?",
+    "choose": "Selecione um tipo de envio",
+    "update": "Atualizar um complemento",
+    "remove": "Remover um complemento",
+    "create": "Criar um complemento",
+    "chooseHint": "Selecione um tipo de envio para ver os campos relevantes.",
+    "updateHint": "Informe o ID do complemento existente e ative apenas os campos que deseja alterar. Campos desativados não são enviados e mantêm os valores atuais.",
+    "removeHint": "Informe o ID completo do complemento que deseja remover. Nenhuma outra informação é necessária.",
+    "createHint": "Preencha todos os campos obrigatórios do novo complemento. Preencha os opcionais apenas quando necessário.",
+    "change": "Alterar {0}",
+    "idCreate": "Opcional. Informe os primeiros caracteres com os quais o ID do novo complemento deve começar. Deixe em branco para gerar um ID automaticamente. Use até 8 caracteres: 0-9 e A-F maiúsculas.",
+    "idUpdate": "Obrigatório. Informe o ID completo do complemento que deseja atualizar.",
+    "idRemove": "Obrigatório. Informe o ID completo do complemento que deseja remover.",
+    "idError": "Informe o ID completo do complemento com 36 caracteres."
+  };
   const submissionElements = [
-    { key: 'remove', display: 'Remover este complemento?', elementName: 'submission-remove', type: 'checkbox', hint: 'Marcar este complemento para remoção', overrideFilename: 'category', fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
-    { key: 'title', display: 'Título', elementName: 'submission-title', type: 'short-text', hint: 'Obrigatório para novos complementos', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'category', display: 'Categoria', elementName: 'submission-category', type: 'reference-select', values: categories, hint: 'Obrigatório para novos complementos. ID da categoria', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'type', display: 'Tipo', elementName: 'submission-type', type: 'text-select', values: [{ name: 'Nenhum', id: 'none' }, { name: 'Complemento', id: 'addon' }, { name: 'Script', id: 'script' }], hint: 'Escolha Script para complementos de script. Deve ser “Nenhum” ao atualizar um complemento e NÃO deve ser “Nenhum” ao criar um novo', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'id_requirement', display: 'ID do complemento', elementName: 'submission-id-requirement', type: 'short-text', hint: 'Obrigatório para atualizar ou remover um complemento existente. Ao atualizar, informe aqui o ID completo e preencha SOMENTE os outros campos que foram alterados' },
-    { key: 'authors', display: 'Autores', elementName: 'submission-authors', type: 'short-text-list', hint: 'Obrigatório para novos complementos. Autores do complemento', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'original_publish_time', display: 'Data de publicação original', elementName: 'submission-original-publish-time', type: 'date', hint: 'Opcional. Apenas para complementos publicados originalmente em outro site. Data da primeira publicação nesse site. Deixe em branco se for desconhecida ou não tiver mudado', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'original_url', display: 'URL original', elementName: 'submission-original-url', type: 'short-text', hint: 'Opcional. Apenas para complementos publicados originalmente em outro site. Link HTTP ou HTTPS para a publicação original nesse site. Deixe em branco se for desconhecido ou não tiver mudado', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'remove_dependencies', display: 'Remover requisitos de dependências', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: 'Marque esta caixa para remover os requisitos de dependências', fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; }, targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'dependencies', display: 'Dependências', elementName: 'submission-dependencies', type: 'short-text-list', hint: 'IDs dos complementos dos quais este complemento depende', targetCheckBox: ['submission-remove', 'submission-remove-dependencies'], targetCheckBoxValue: [false, false] },
-    { key: 'rank', display: 'Prioridade de ordenação', elementName: 'submission-rank', type: 'int', hint: 'Deixe em branco para complementos comuns; eles terão prioridade 0. Informe uma prioridade somente quando uma ordem de exibição personalizada for absolutamente necessária. Complementos com prioridades maiores aparecem primeiro em uma categoria', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'description', display: 'Descrição', elementName: 'submission-description', type: 'long-text', hint: 'Obrigatório para novos complementos. Descrição do complemento em texto simples', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'demo_object_name', display: 'Nome do objeto de demonstração', elementName: 'submission-demo-object-name', type: 'short-text', hint: 'Caminho do objeto para “Ir para”. Se informado, deve corresponder a um objeto ou a um ancestral dos objetos definidos nos arquivos ssc/stc/dsc deste complemento e estar no formato de caminho (por exemplo, Sol/Earth/Moon)', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, targetSelect: 'submission-type', targetSelectValue: ['addon', 'none'] },
-    { key: 'main_script_name', display: 'Nome do script principal', elementName: 'submission-main-script-name', type: 'short-text', hint: 'Nome do arquivo do script principal', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, targetSelect: 'submission-type', targetSelectValue: ['script', 'none'] },
-    { key: 'cover_image', display: 'Imagem de capa', elementName: 'submission-cover-image', type: 'file', hint: 'Obrigatório para novos complementos', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, fileExtension: 'jpg'},
-    { key: 'addon', display: 'Complemento', elementName: 'submission-addon', type: 'file', hint: 'Obrigatório para novos complementos', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, fileExtension: 'zip' },
-    { key: 'remove_rich_description', display: 'Remover a descrição formatada existente?', elementName: 'submission-remove-rich-description', type: 'checkbox', hint: 'Marque esta caixa para remover a descrição formatada. Válido somente ao atualizar um complemento', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; }},
-    { key: 'rich_description', display: 'Incluir uma descrição formatada?', elementName: 'submission-rich-description', type: 'checkbox', ignored: true, targetCheckBox: ['submission-remove', 'submission-remove-rich-description'], targetCheckBoxValue: [false, false] },
-    { key: 'rich_description_base', display: 'Texto da descrição formatada', elementName: 'submission-rich-description-base', type: 'long-text', hint: 'Aceita HTML. Se não for fornecido, todos os campos seguintes serão ignorados. Use celaddon://item?item=ADDON_ID para links de complementos e celguide://guide?guide=ARTICLE_ID para links de artigos', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/base' },
-    { key: 'rich_description_notes', display: 'Notas', elementName: 'submission-rich-description-notes', type: 'long-text-list', hint: 'Aceita HTML', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/notes' },
-    { key: 'rich_description_note_type', display: 'Tipo de nota', elementName: 'submission-rich-description-note-type', type: 'text-select', values: [{ name: 'Nota', id: 'note' }, { name: 'Importante', id: 'important' }, { name: 'Aviso', id: 'warning' }], hint: 'Tipo das notas, usado somente quando houver notas. Notas importantes terão fundo amarelo e avisos terão fundo vermelho', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/note_type' },
-    { key: 'rich_description_cover_image', display: 'Imagem de capa', elementName: 'submission-rich-description-cover-image', type: 'file', hint: 'Obrigatório quando uma descrição formatada for fornecida', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/cover_image', fileExtension: 'jpg' },
-    { key: 'rich_description_cover_image_caption', display: 'Legenda da imagem de capa', elementName: 'submission-rich-description-cover-image-caption', type: 'long-text', hint: 'Aceita HTML', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/cover_image' },
-    { key: 'rich_description_detail_images', display: 'Imagens de detalhes', elementName: 'submission-rich-description-detail-images', type: 'file-list', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/detail_image_', fileExtension: 'jpg' },
-    { key: 'rich_description_detail_image_captions', display: 'Legendas das imagens de detalhes', elementName: 'submission-rich-description-detail-image-captions', type: 'long-text-list', hint: 'Aceita HTML. Legendas das imagens de detalhes acima; devem seguir a mesma ordem das imagens. Se uma imagem não precisar de legenda, deixe o campo vazio', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/detail_image_', listFileMode: 'separate' },
-    { key: 'rich_description_youtube_ids', display: 'IDs do YouTube', elementName: 'submission-rich-description-youtube-ids', type: 'short-text-list', hint: 'IDs dos vídeos do YouTube', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/youtube_ids' },
-    { key: 'rich_description_additional_leading', display: 'Conteúdo inicial adicional', elementName: 'submission-rich-description-additional-leading', type: 'long-text', hint: 'Aceita HTML. Será inserido após a imagem de capa', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/additional_leading', fileExtension: 'html' },
-    { key: 'rich_description_additional_trailing', display: 'Conteúdo final adicional', elementName: 'submission-rich-description-additional-trailing', type: 'long-text', hint: 'Aceita HTML. Será inserido no final', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/additional_trailing', fileExtension: 'html' },
+    { key: 'id_requirement', display: "Prefixo do ID", elementName: 'submission-id-requirement', type: 'short-text', hint: "Opcional. Informe os primeiros caracteres com os quais o ID do novo complemento deve começar. Deixe em branco para gerar um ID automaticamente. Use até 8 caracteres: 0-9 e A-F maiúsculas." },
+    { key: 'title', display: 'Título', elementName: 'submission-title', type: 'short-text', hint: "Obrigatório.", updateHint: "Informe o novo título." },
+    { key: 'category', display: 'Categoria', elementName: 'submission-category', type: 'reference-select', values: categories, hint: "Obrigatório. ID da categoria", updateHint: "Escolha a nova categoria." },
+    { key: 'type', display: 'Tipo', elementName: 'submission-type', type: 'text-select', values: [{ name: 'Nenhum', id: 'none' }, { name: 'Complemento', id: 'addon' }, { name: 'Script', id: 'script' }], hint: "Obrigatório. Escolha Complemento para objetos ou Script para scripts." },
+    { key: 'authors', display: 'Autores', elementName: 'submission-authors', type: 'short-text-list', hint: "Obrigatório. Autores do complemento", updateHint: "Autores do complemento. Informe a lista de substituição completa, não apenas as entradas alteradas." },
+    { key: 'original_publish_time', display: 'Data de publicação original', elementName: 'submission-original-publish-time', type: 'date', hint: "Opcional. Apenas para complementos publicados originalmente em outro site. Data da primeira publicação nesse site. Deixe em branco se for desconhecida ou não tiver mudado", updateHint: "Opcional. Apenas para complementos publicados originalmente em outro site. Data da primeira publicação nesse site. Deixe em branco se for desconhecida ou não tiver mudado" },
+    { key: 'original_url', display: 'URL original', elementName: 'submission-original-url', type: 'short-text', hint: "Opcional. Apenas para complementos publicados originalmente em outro site. Link HTTP ou HTTPS para a publicação original nesse site. Deixe em branco se for desconhecido ou não tiver mudado", updateHint: "Opcional. Apenas para complementos publicados originalmente em outro site. Link HTTP ou HTTPS para a publicação original nesse site. Deixe em branco se for desconhecido ou não tiver mudado" },
+    { key: 'remove_dependencies', display: 'Remover requisitos de dependências', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "Marque esta caixa para remover os requisitos de dependências", updateHint: "Marque esta caixa para remover os requisitos de dependências", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
+    { key: 'dependencies', display: 'Dependências', elementName: 'submission-dependencies', type: 'short-text-list', hint: "IDs dos complementos dos quais este complemento depende", updateHint: "IDs dos complementos dos quais este complemento depende. Informe a lista de substituição completa, não apenas as entradas alteradas.", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
+    { key: 'rank', display: 'Prioridade de ordenação', elementName: 'submission-rank', type: 'int', hint: "Deixe em branco para complementos comuns; eles terão prioridade 0. Informe uma prioridade somente quando uma ordem de exibição personalizada for absolutamente necessária. Complementos com prioridades maiores aparecem primeiro em uma categoria", updateHint: "Defina uma nova prioridade apenas se uma ordem personalizada for necessária. Use 0 para restaurar a prioridade normal. Valores maiores aparecem primeiro." },
+    { key: 'description', display: 'Descrição', elementName: 'submission-description', type: 'long-text', hint: "Obrigatório. Descrição do complemento em texto simples", updateHint: "Descrição do complemento em texto simples" },
+    { key: 'demo_object_name', display: 'Nome do objeto de demonstração', elementName: 'submission-demo-object-name', type: 'short-text', hint: "Caminho do objeto para “Ir para”. Se informado, deve corresponder a um objeto ou a um ancestral dos objetos definidos nos arquivos ssc/stc/dsc deste complemento e estar no formato de caminho (por exemplo, Sol/Earth/Moon)", updateHint: "Caminho do objeto para “Ir para”. Se informado, deve corresponder a um objeto ou a um ancestral dos objetos definidos nos arquivos ssc/stc/dsc deste complemento e estar no formato de caminho (por exemplo, Sol/Earth/Moon)", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
+    { key: 'main_script_name', display: 'Nome do script principal', elementName: 'submission-main-script-name', type: 'short-text', hint: "Caminho relativo do arquivo do script principal, usando \"/\" como separador (por exemplo, scripts/main.celx).", updateHint: "Caminho relativo do arquivo do script principal, usando \"/\" como separador (por exemplo, scripts/main.celx).", targetSelect: 'submission-type', targetSelectValue: ['script'] },
+    { key: 'cover_image', display: 'Imagem de capa', elementName: 'submission-cover-image', type: 'file', hint: "Obrigatório. JPEG (.jpg).", updateHint: "JPEG (.jpg).", fileExtension: 'jpg'},
+    { key: 'addon', display: 'Complemento', elementName: 'submission-addon', type: 'file', hint: "Obrigatório. ZIP (.zip).", updateHint: "ZIP (.zip).", fileExtension: 'zip' },
+    { key: 'remove_rich_description', display: 'Remover a descrição formatada existente?', elementName: 'submission-remove-rich-description', type: 'checkbox', hint: "Marque esta caixa para remover a descrição formatada. Válido somente ao atualizar um complemento", updateHint: "Ative para remover a descrição rica existente em vez de substituí-la.", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; }},
+    { key: 'rich_description', display: 'Incluir uma descrição formatada?', elementName: 'submission-rich-description', type: 'checkbox', ignored: true, hint: "Opcional. Adicione uma descrição rica com texto HTML, imagens, notas e vídeos do YouTube. O texto da descrição e uma capa JPEG são obrigatórios.", updateHint: "Ative para substituir toda a descrição rica. Inclua texto HTML e capa JPEG; as partes antigas omitidas não serão mantidas.", targetCheckBox: ['submission-remove-rich-description'], targetCheckBoxValue: [false] },
+    { key: 'rich_description_base', display: 'Texto da descrição formatada', elementName: 'submission-rich-description-base', type: 'long-text', hint: "Aceita HTML. Se não for fornecido, todos os campos seguintes serão ignorados. Use celaddon://item?item=ADDON_ID para links de complementos e celguide://guide?guide=ARTICLE_ID para links de artigos", updateHint: "Aceita HTML. Se não for fornecido, todos os campos seguintes serão ignorados. Use celaddon://item?item=ADDON_ID para links de complementos e celguide://guide?guide=ARTICLE_ID para links de artigos", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/base' },
+    { key: 'rich_description_notes', display: 'Notas', elementName: 'submission-rich-description-notes', type: 'long-text-list', hint: "Aceita HTML", updateHint: "Aceita HTML", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/notes' },
+    { key: 'rich_description_note_type', display: 'Tipo de nota', elementName: 'submission-rich-description-note-type', type: 'text-select', values: [{ name: 'Nota', id: 'note' }, { name: 'Importante', id: 'important' }, { name: 'Aviso', id: 'warning' }], hint: "Tipo das notas, usado somente quando houver notas. Notas importantes terão fundo amarelo e avisos terão fundo vermelho", updateHint: "Tipo das notas, usado somente quando houver notas. Notas importantes terão fundo amarelo e avisos terão fundo vermelho", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/note_type' },
+    { key: 'rich_description_cover_image', display: 'Imagem de capa', elementName: 'submission-rich-description-cover-image', type: 'file', hint: "Obrigatório quando uma descrição formatada for fornecida", updateHint: "Obrigatório quando uma descrição formatada for fornecida", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/cover_image', fileExtension: 'jpg' },
+    { key: 'rich_description_cover_image_caption', display: 'Legenda da imagem de capa', elementName: 'submission-rich-description-cover-image-caption', type: 'long-text', hint: "Aceita HTML", updateHint: "Aceita HTML", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/cover_image' },
+    { key: 'rich_description_detail_images', display: 'Imagens de detalhes', elementName: 'submission-rich-description-detail-images', type: 'file-list', hint: "Opcional. Imagens JPEG exibidas na descrição rica.", updateHint: "Opcional. Imagens JPEG exibidas na descrição rica.", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/detail_image_', fileExtension: 'jpg' },
+    { key: 'rich_description_detail_image_captions', display: 'Legendas das imagens de detalhes', elementName: 'submission-rich-description-detail-image-captions', type: 'long-text-list', hint: "Aceita HTML. Legendas das imagens de detalhes acima; devem seguir a mesma ordem das imagens. Se uma imagem não precisar de legenda, deixe o campo vazio", updateHint: "Aceita HTML. Legendas das imagens de detalhes acima; devem seguir a mesma ordem das imagens. Se uma imagem não precisar de legenda, deixe o campo vazio", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/detail_image_', listFileMode: 'separate' },
+    { key: 'rich_description_youtube_ids', display: 'IDs do YouTube', elementName: 'submission-rich-description-youtube-ids', type: 'short-text-list', hint: "IDs dos vídeos do YouTube", updateHint: "IDs dos vídeos do YouTube", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/youtube_ids' },
+    { key: 'rich_description_additional_leading', display: 'Conteúdo inicial adicional', elementName: 'submission-rich-description-additional-leading', type: 'long-text', hint: "Aceita HTML. Será inserido após a imagem de capa", updateHint: "Aceita HTML. Será inserido após a imagem de capa", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/additional_leading', fileExtension: 'html' },
+    { key: 'rich_description_additional_trailing', display: 'Conteúdo final adicional', elementName: 'submission-rich-description-additional-trailing', type: 'long-text', hint: "Aceita HTML. Será inserido no final", updateHint: "Aceita HTML. Será inserido no final", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/additional_trailing', fileExtension: 'html' },
   ]
+
   const submissionForm = document.getElementById('addon-submission-form');
   // Clear all children
   submissionForm.innerHTML = '';
+
+  const modeGroup = document.createElement('div');
+  modeGroup.classList.add('field-group');
+  const modeLabel = document.createElement('label');
+  modeLabel.classList.add('form-label');
+  modeLabel.htmlFor = 'submission-mode';
+  modeLabel.innerText = messages.mode;
+  const submissionMode = document.createElement('select');
+  submissionMode.id = 'submission-mode';
+  submissionMode.classList.add('form-control');
+  submissionMode.required = true;
+  submissionMode.setAttribute('aria-describedby', 'submission-mode-hint');
+  for (const value of ['', 'update', 'remove', 'create']) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.innerText = value ? messages[value] : messages.choose;
+    submissionMode.appendChild(option);
+  }
+  const modeHint = document.createElement('p');
+  modeHint.id = 'submission-mode-hint';
+  modeHint.classList.add('form-hint');
+  modeHint.setAttribute('aria-live', 'polite');
+  modeGroup.appendChild(modeLabel);
+  modeGroup.appendChild(submissionMode);
+  modeGroup.appendChild(modeHint);
+  submissionForm.appendChild(modeGroup);
   const submitButton = document.getElementById('addon-submit-button');
   const submissionStatus = document.getElementById('addon-submission-status');
   const submissionProgress = document.getElementById('addon-submission-progress');
   async function uploadZip() {
     CelestiaCloudKitManager.page.hideError();
+
+    if (!submissionMode.reportValidity()) return;
+    const idInput = document.getElementById('submission-id-requirement');
+    idInput.value = idInput.value.trim();
+    if ((submissionMode.value === 'update' || submissionMode.value === 'remove') && idInput.value.length !== 36) {
+      CelestiaCloudKitManager.page.showErrorText(messages.idError);
+      idInput.focus();
+      return;
+    }
+    if (submissionMode.value === 'create' && idInput.value !== '' && !/^[0-9A-F]{1,8}$/.test(idInput.value)) {
+      CelestiaCloudKitManager.page.showErrorText(messages.idPrefixError);
+      idInput.focus();
+      return;
+    }
     let zip = new JSZip();
+    if (submissionMode.value === 'remove') zip.file('category.txt', 'remove');
     for (var i = 0; i < submissionElements.length; i++) {
       const element = submissionElements[i];
       if (element.ignored) continue;
-      if (document.getElementById(element.elementName).style.display == 'none') continue;
+      if (!element.enabled) continue;
       var filename = element.key;
       if (element.overrideFilename)
         filename = element.overrideFilename;
@@ -288,7 +348,38 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     const controls = [];
     const element = submissionElements[i];
     const fieldGroup = document.createElement('div');
-    fieldGroup.classList.add('field-group');
+
+    fieldGroup.classList.add('form-fields', 'stack');
+    fieldGroup.id = element.elementName + '-group';
+    element.fieldGroup = fieldGroup;
+    const fieldset = document.createElement('fieldset');
+    fieldset.style.border = '0';
+    fieldset.style.padding = '0';
+    fieldset.style.margin = '0';
+    fieldset.style.minWidth = '0';
+    fieldset.classList.add('field-group');
+    fieldset.id = element.elementName + '-fields';
+    fieldset.setAttribute('aria-labelledby', element.elementName + '-label');
+    element.fieldset = fieldset;
+    if (element.key !== 'id_requirement' && element.key !== 'type' &&
+        element.type !== 'checkbox' && !element.key.startsWith('rich_description_')) {
+      const changeLabel = document.createElement('label');
+      changeLabel.classList.add('form-label', 'field-group', 'field-group-check');
+      const changeSwitch = document.createElement('input');
+      changeSwitch.type = 'checkbox';
+      changeSwitch.classList.add('form-check');
+      changeSwitch.id = element.elementName + '-change';
+      changeLabel.htmlFor = changeSwitch.id;
+      changeSwitch.setAttribute('role', 'switch');
+      changeSwitch.setAttribute('aria-controls', fieldset.id);
+      changeSwitch.setAttribute('aria-describedby', element.elementName + '-hint');
+      changeSwitch.addEventListener('change', updateControlStates);
+      changeLabel.appendChild(changeSwitch);
+      changeLabel.appendChild(document.createTextNode(messages.change.replace('{0}', element.display)));
+      fieldGroup.appendChild(changeLabel);
+      element.changeSwitch = changeSwitch;
+      element.changeLabel = changeLabel;
+    }
     const label = document.createElement('label');
     label.classList.add('form-label');
     label.id = `${element.elementName}-label`;
@@ -413,7 +504,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
       var input = document.createElement('input');
       input.type = 'checkbox';
       input.classList.add('form-check');
-      fieldGroup.classList.add('field-group-check');
+      input.setAttribute('role', 'switch');
+      fieldset.classList.add('field-group-check');
       input.id = element.elementName;
       input.name = element.elementName;
       controls.push(input);
@@ -444,77 +536,79 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     }
 
     for (var j = 0; j < controls.length; j++) {
-      fieldGroup.appendChild(controls[j]);
+      fieldset.appendChild(controls[j]);
     }
+    fieldGroup.appendChild(fieldset);
     submissionForm.appendChild(fieldGroup);
 
-    if (element.targetCheckBox || element.targetSelect) {
-      const checkboxes = [];
-      const checkboxValues = [];
-      const selects = [];
-      const selectValues = [];
-      if (Array.isArray(element.targetCheckBox)) {
-        for (var j = 0; j < element.targetCheckBox.length; j++) {
-          checkboxes.push(document.getElementById(element.targetCheckBox[j]));
-          checkboxValues.push(element.targetCheckBoxValue[j]);
-        }
-      } else if (element.targetCheckBox) {
-        checkboxes.push(document.getElementById(element.targetCheckBox));
-        checkboxValues.push(element.targetCheckBoxValue);
+    const field = document.getElementById(element.elementName);
+    if (element.type === 'checkbox' || element.key === 'type') {
+      field.addEventListener('change', updateControlStates);
+    }
+  }
+  function updateControlStates() {
+    const mode = submissionMode.value;
+    modeHint.innerText = mode ? messages[mode + 'Hint'] : messages.chooseHint;
+    for (const element of submissionElements) {
+      const field = document.getElementById(element.elementName);
+      const isID = element.key === 'id_requirement';
+      const richDetail = element.key.startsWith('rich_description_');
+      let visible = mode !== '' && (mode !== 'remove' || isID);
+      if (element.key === 'type') visible = mode === 'create';
+      if (element.key === 'remove_dependencies' || element.key === 'remove_rich_description') {
+        visible = mode === 'update';
       }
-      if (Array.isArray(element.targetSelect)) {
-        for (var j = 0; j < element.targetSelect.length; j++) {
-          selects.push(document.getElementById(element.targetSelect[j]));
-          if (Array.isArray(targetSelectValue[j])) {
-            selectValues.push(element.targetSelectValue[j]);
-          } else {
-            selectValues.push([element.targetSelectValue[j]])
-          }
-        }
-      } else if (element.targetSelect) {
-        selects.push(document.getElementById(element.targetSelect));
-        if (Array.isArray(element.targetSelectValue)) {
-          selectValues.push(element.targetSelectValue);
-        } else {
-          selectValues.push([element.targetSelectValue])
-        }
-      }
-
-      function updateControlVisibility() {
-        let allSatisfy = true;
-        for (var j = 0; j < checkboxes.length; j++) {
-          if (checkboxes[j].checked != checkboxValues[j]) {
-            allSatisfy = false;
-            break;
-          }
-        }
-        for (var j = 0; j < selects.length; j++) {
-          if (!selectValues[j].includes(selects[j].value)) {
-            allSatisfy = false;
-            break;
-          }
-        }
-        for (var j = 0; j < controls.length; j++) {
-          controls[j].style.display = allSatisfy ? '' : 'none';
-        }
-        fieldGroup.style.display = allSatisfy ? '' : 'none';
-      }
-
-      updateControlVisibility();
-
-      for (var j = 0; j < checkboxes.length; j++) {
-        checkboxes[j].addEventListener('change', function() {
-          updateControlVisibility();
+      if (element.targetCheckBox) {
+        const targets = [].concat(element.targetCheckBox);
+        const values = [].concat(element.targetCheckBoxValue);
+        visible = visible && targets.every((id, index) => {
+          return document.getElementById(id).checked === values[index];
         });
       }
-
-      for (var j = 0; j < selects.length; j++) {
-        selects[j].addEventListener('change', function() {
-          updateControlVisibility();
-        });
+      if (element.targetSelect && mode === 'create') {
+        visible = visible && element.targetSelectValue.includes(document.getElementById(element.targetSelect).value);
+      }
+      const enabled = visible && (mode !== 'update' || isID || richDetail ||
+        element.type === 'checkbox' || element.changeSwitch.checked);
+      element.enabled = enabled;
+      element.fieldGroup.hidden = !visible;
+      element.fieldGroup.style.display = visible ? '' : 'none';
+      element.fieldset.disabled = !enabled;
+      element.fieldset.hidden = !enabled;
+      element.fieldset.style.display = enabled ? '' : 'none';
+      if (element.changeSwitch) {
+        element.changeLabel.hidden = mode !== 'update';
+        element.changeLabel.style.display = mode === 'update' ? '' : 'none';
+        element.changeSwitch.disabled = mode !== 'update' || !visible;
+      }
+      if (isID) {
+        field.required = mode === 'update' || mode === 'remove';
+        document.getElementById(element.elementName + '-label').innerText =
+          (field.required ? messages.idLabel : element.display) + ':';
+      }
+      if (element.key === 'rich_description') {
+        document.getElementById(element.elementName + '-label').innerText =
+          (mode === 'update' ? messages.changeRichDescription : element.display) + ':';
+      }
+      if (!visible) continue;
+      const hint = document.getElementById(element.elementName + '-hint');
+      if (isID) {
+        hint.innerText = mode === 'remove' ? messages.idRemove : mode === 'update' ? messages.idUpdate : messages.idCreate;
+      } else {
+        hint.innerText = mode === 'update' ? element.updateHint : element.hint;
       }
     }
   }
+  submissionMode.addEventListener('change', function() {
+    // Keep entered values, but require a fresh opt-in after changing submission type.
+    for (const element of submissionElements) {
+      if (element.changeSwitch) element.changeSwitch.checked = false;
+      if (element.type === 'checkbox') document.getElementById(element.elementName).checked = false;
+    }
+    updateControlStates();
+  });
+  updateControlStates();
+
 };
 </script>
 <script>

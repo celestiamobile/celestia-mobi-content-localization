@@ -1,5 +1,5 @@
 <script type="text/javascript" src="{0}"></script>
-<p>필수로 표시된 모든 항목을 입력하세요. 선택 항목은 꼭 필요한 경우에만 입력하세요. 반드시 필요하지 않은 선택 항목을 입력하면 애드온 제출이 거부됩니다.</p>
+<p>먼저 애드온 업데이트, 삭제 또는 새로 만들기를 선택하세요.</p>
 <div class="stack"><div id="github-sign-in-button" class="action-row" style="display:none;"><button class="button-filled" id="github-sign-in-button-button">GitHub로 로그인</button></div>
 <div id="addon-submission-area" class="stack"><div id="addon-submission-form" class="form-fields stack"></div><div class="action-row form-actions"><button id="addon-submit-button" disabled class="button-filled">제출</button></div><p id="addon-submission-status" class="feedback feedback-info" role="status" aria-live="polite" style="display:none;"></p><progress id="addon-submission-progress" class="form-progress" value="0" max="100" aria-label="업로드 진행 상황" style="display:none;"></progress></div>
 <p id="error-information-text" class="feedback feedback-error" role="alert" style="display:none;"></p></div>
@@ -69,49 +69,109 @@ CelestiaCloudKitManager.loadCategories = function() {
 }
 
 CelestiaCloudKitManager.onDataFetched = function(categories) {
+  const messages = {
+    "idPrefixError": "ID 접두사 1-8자(0-9 및 대문자 A-F)를 입력하거나 비워 두세요. 새 애드온을 만들 때 전체 ID를 입력하지 마세요.",
+    "idLabel": "애드온 ID",
+    "changeRichDescription": "리치 설명 변경",
+    "mode": "무엇을 제출하시겠습니까?",
+    "choose": "제출 유형 선택",
+    "update": "애드온 업데이트",
+    "remove": "애드온 삭제",
+    "create": "새 애드온 만들기",
+    "chooseHint": "제출 유형을 선택하면 관련 항목이 표시됩니다.",
+    "updateHint": "기존 애드온 ID를 입력한 다음 변경할 항목만 활성화하세요. 비활성 항목은 제출되지 않으며 현재 값을 유지합니다.",
+    "removeHint": "삭제할 애드온의 전체 ID를 입력하세요. 다른 정보는 필요하지 않습니다.",
+    "createHint": "새 애드온의 모든 필수 항목을 입력하세요. 선택 항목은 필요한 경우에만 입력하세요.",
+    "change": "{0} 변경",
+    "idCreate": "선택 사항. 새 애드온 ID의 시작 부분에 사용할 몇 글자를 입력하세요. 비워 두면 ID가 자동으로 생성됩니다. 0-9와 대문자 A-F를 사용하여 최대 8자를 입력하세요.",
+    "idUpdate": "필수. 업데이트할 기존 애드온의 전체 ID를 입력하세요.",
+    "idRemove": "필수. 삭제할 기존 애드온의 전체 ID를 입력하세요.",
+    "idError": "36자로 된 전체 애드온 ID를 입력하세요."
+  };
   const submissionElements = [
-    { key: 'remove', display: '이 애드온을 삭제하시겠습니까?', elementName: 'submission-remove', type: 'checkbox', hint: '이 애드온의 삭제를 요청합니다', overrideFilename: 'category', fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
-    { key: 'title', display: '제목', elementName: 'submission-title', type: 'short-text', hint: '새 애드온에 필수', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'category', display: '카테고리', elementName: 'submission-category', type: 'reference-select', values: categories, hint: '새 애드온에 필수. 카테고리 ID', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'type', display: '유형', elementName: 'submission-type', type: 'text-select', values: [{ name: '없음', id: 'none' }, { name: '애드온', id: 'addon' }, { name: '스크립트', id: 'script' }], hint: '스크립트 애드온은 \'스크립트\'를 선택하세요. 애드온 업데이트 시에는 \'없음\'이어야 하며, 새 애드온을 만들 때는 \'없음\'이 아닌 항목을 선택해야 합니다', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'id_requirement', display: '애드온 ID', elementName: 'submission-id-requirement', type: 'short-text', hint: '기존 애드온을 업데이트하거나 삭제할 때 필수입니다. 업데이트 시에는 여기에 전체 애드온 ID를 입력하고, 다른 항목은 변경된 것만 입력하세요' },
-    { key: 'authors', display: '제작자', elementName: 'submission-authors', type: 'short-text-list', hint: '새 애드온에 필수. 애드온 제작자', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'original_publish_time', display: '최초 공개일', elementName: 'submission-original-publish-time', type: 'date', hint: '선택 사항. 원래 다른 웹사이트에 공개된 애드온에만 해당합니다. 해당 웹사이트에서 처음 공개된 날짜입니다. 알 수 없거나 변경되지 않았다면 비워 두세요', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'original_url', display: '원본 URL', elementName: 'submission-original-url', type: 'short-text', hint: '선택 사항. 원래 다른 웹사이트에 공개된 애드온에만 해당합니다. 해당 웹사이트의 원본 게시물로 연결되는 HTTP 또는 HTTPS 링크입니다. 알 수 없거나 변경되지 않았다면 비워 두세요', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'remove_dependencies', display: '의존성 요구 사항 제거', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: '의존성 요구 사항을 제거하려면 이 체크박스를 선택하세요', fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; }, targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'dependencies', display: '의존성', elementName: 'submission-dependencies', type: 'short-text-list', hint: '이 애드온이 의존하는 애드온의 ID', targetCheckBox: ['submission-remove', 'submission-remove-dependencies'], targetCheckBoxValue: [false, false] },
-    { key: 'rank', display: '정렬 우선순위', elementName: 'submission-rank', type: 'int', hint: '일반 애드온은 비워 두세요. 우선순위 0으로 처리됩니다. 사용자 지정 표시 순서가 꼭 필요한 경우에만 우선순위를 지정하세요. 우선순위가 높은 애드온이 카테고리에서 먼저 표시됩니다', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'description', display: '설명', elementName: 'submission-description', type: 'long-text', hint: '새 애드온에 필수. 애드온의 일반 텍스트 설명', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'demo_object_name', display: '시연용 객체 이름', elementName: 'submission-demo-object-name', type: 'short-text', hint: '\'이동\'에 사용할 객체 경로입니다. 입력한다면 이 애드온의 ssc/stc/dsc 파일에 정의된 객체 또는 그 상위 객체와 일치해야 하며, 경로 형식이어야 합니다(예: Sol/Earth/Moon)', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, targetSelect: 'submission-type', targetSelectValue: ['addon', 'none'] },
-    { key: 'main_script_name', display: '주 스크립트 이름', elementName: 'submission-main-script-name', type: 'short-text', hint: '주 스크립트 파일의 이름', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, targetSelect: 'submission-type', targetSelectValue: ['script', 'none'] },
-    { key: 'cover_image', display: '대표 이미지', elementName: 'submission-cover-image', type: 'file', hint: '새 애드온에 필수', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, fileExtension: 'jpg'},
-    { key: 'addon', display: '애드온', elementName: 'submission-addon', type: 'file', hint: '새 애드온에 필수', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, fileExtension: 'zip' },
-    { key: 'remove_rich_description', display: '기존 서식 있는 설명을 제거하시겠습니까?', elementName: 'submission-remove-rich-description', type: 'checkbox', hint: '서식 있는 설명을 제거하려면 이 체크박스를 선택하세요. 애드온 업데이트 시에만 유효합니다', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; }},
-    { key: 'rich_description', display: '서식 있는 설명을 포함하시겠습니까?', elementName: 'submission-rich-description', type: 'checkbox', ignored: true, targetCheckBox: ['submission-remove', 'submission-remove-rich-description'], targetCheckBoxValue: [false, false] },
-    { key: 'rich_description_base', display: '서식 있는 설명 텍스트', elementName: 'submission-rich-description-base', type: 'long-text', hint: 'HTML을 지원합니다. 입력하지 않으면 아래의 모든 항목이 무시됩니다. 애드온 링크에는 celaddon://item?item=ADDON_ID를, 문서 링크에는 celguide://guide?guide=ARTICLE_ID를 사용하세요', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/base' },
-    { key: 'rich_description_notes', display: '참고 사항', elementName: 'submission-rich-description-notes', type: 'long-text-list', hint: 'HTML 지원', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/notes' },
-    { key: 'rich_description_note_type', display: '참고 사항 유형', elementName: 'submission-rich-description-note-type', type: 'text-select', values: [{ name: '참고', id: 'note' }, { name: '중요', id: 'important' }, { name: '경고', id: 'warning' }], hint: '참고 사항이 있을 때만 사용하는 유형입니다. 중요한 참고 사항은 노란색 배경으로, 경고는 빨간색 배경으로 표시됩니다', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/note_type' },
-    { key: 'rich_description_cover_image', display: '대표 이미지', elementName: 'submission-rich-description-cover-image', type: 'file', hint: '서식 있는 설명을 입력할 때 필수', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/cover_image', fileExtension: 'jpg' },
-    { key: 'rich_description_cover_image_caption', display: '대표 이미지 설명', elementName: 'submission-rich-description-cover-image-caption', type: 'long-text', hint: 'HTML 지원', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/cover_image' },
-    { key: 'rich_description_detail_images', display: '상세 이미지', elementName: 'submission-rich-description-detail-images', type: 'file-list', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/detail_image_', fileExtension: 'jpg' },
-    { key: 'rich_description_detail_image_captions', display: '상세 이미지 설명', elementName: 'submission-rich-description-detail-image-captions', type: 'long-text-list', hint: 'HTML을 지원합니다. 위 상세 이미지의 설명을 이미지와 같은 순서로 입력하세요. 설명이 필요 없는 이미지는 해당 항목을 비워 두세요', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/detail_image_', listFileMode: 'separate' },
-    { key: 'rich_description_youtube_ids', display: 'YouTube ID', elementName: 'submission-rich-description-youtube-ids', type: 'short-text-list', hint: 'YouTube 동영상 ID', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/youtube_ids' },
-    { key: 'rich_description_additional_leading', display: '추가 도입 내용', elementName: 'submission-rich-description-additional-leading', type: 'long-text', hint: 'HTML을 지원합니다. 대표 이미지 뒤에 삽입됩니다', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/additional_leading', fileExtension: 'html' },
-    { key: 'rich_description_additional_trailing', display: '추가 마무리 내용', elementName: 'submission-rich-description-additional-trailing', type: 'long-text', hint: 'HTML을 지원합니다. 끝에 삽입됩니다', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/additional_trailing', fileExtension: 'html' },
+    { key: 'id_requirement', display: "ID 접두사", elementName: 'submission-id-requirement', type: 'short-text', hint: "선택 사항. 새 애드온 ID의 시작 부분에 사용할 몇 글자를 입력하세요. 비워 두면 ID가 자동으로 생성됩니다. 0-9와 대문자 A-F를 사용하여 최대 8자를 입력하세요." },
+    { key: 'title', display: '제목', elementName: 'submission-title', type: 'short-text', hint: "필수.", updateHint: "새 제목을 입력하세요." },
+    { key: 'category', display: '카테고리', elementName: 'submission-category', type: 'reference-select', values: categories, hint: "필수. 카테고리 ID", updateHint: "새 카테고리를 선택하세요." },
+    { key: 'type', display: '유형', elementName: 'submission-type', type: 'text-select', values: [{ name: '없음', id: 'none' }, { name: '애드온', id: 'addon' }, { name: '스크립트', id: 'script' }], hint: "필수. 천체 애드온은 애드온을, 스크립트 애드온은 스크립트를 선택하세요." },
+    { key: 'authors', display: '제작자', elementName: 'submission-authors', type: 'short-text-list', hint: "필수. 애드온 제작자", updateHint: "애드온 제작자. 변경된 항목만이 아니라 전체 대체 목록을 입력하세요." },
+    { key: 'original_publish_time', display: '최초 공개일', elementName: 'submission-original-publish-time', type: 'date', hint: "선택 사항. 원래 다른 웹사이트에 공개된 애드온에만 해당합니다. 해당 웹사이트에서 처음 공개된 날짜입니다. 알 수 없거나 변경되지 않았다면 비워 두세요", updateHint: "선택 사항. 원래 다른 웹사이트에 공개된 애드온에만 해당합니다. 해당 웹사이트에서 처음 공개된 날짜입니다. 알 수 없거나 변경되지 않았다면 비워 두세요" },
+    { key: 'original_url', display: '원본 URL', elementName: 'submission-original-url', type: 'short-text', hint: "선택 사항. 원래 다른 웹사이트에 공개된 애드온에만 해당합니다. 해당 웹사이트의 원본 게시물로 연결되는 HTTP 또는 HTTPS 링크입니다. 알 수 없거나 변경되지 않았다면 비워 두세요", updateHint: "선택 사항. 원래 다른 웹사이트에 공개된 애드온에만 해당합니다. 해당 웹사이트의 원본 게시물로 연결되는 HTTP 또는 HTTPS 링크입니다. 알 수 없거나 변경되지 않았다면 비워 두세요" },
+    { key: 'remove_dependencies', display: '의존성 요구 사항 제거', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "의존성 요구 사항을 제거하려면 이 체크박스를 선택하세요", updateHint: "의존성 요구 사항을 제거하려면 이 체크박스를 선택하세요", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
+    { key: 'dependencies', display: '의존성', elementName: 'submission-dependencies', type: 'short-text-list', hint: "이 애드온이 의존하는 애드온의 ID", updateHint: "이 애드온이 의존하는 애드온의 ID. 변경된 항목만이 아니라 전체 대체 목록을 입력하세요.", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
+    { key: 'rank', display: '정렬 우선순위', elementName: 'submission-rank', type: 'int', hint: "일반 애드온은 비워 두세요. 우선순위 0으로 처리됩니다. 사용자 지정 표시 순서가 꼭 필요한 경우에만 우선순위를 지정하세요. 우선순위가 높은 애드온이 카테고리에서 먼저 표시됩니다", updateHint: "사용자 지정 순서가 필요한 경우에만 새 우선순위를 입력하세요. 0을 입력하면 일반 우선순위로 돌아갑니다. 값이 높을수록 먼저 표시됩니다." },
+    { key: 'description', display: '설명', elementName: 'submission-description', type: 'long-text', hint: "필수. 애드온의 일반 텍스트 설명", updateHint: "애드온의 일반 텍스트 설명" },
+    { key: 'demo_object_name', display: '시연용 객체 이름', elementName: 'submission-demo-object-name', type: 'short-text', hint: "'이동'에 사용할 객체 경로입니다. 입력한다면 이 애드온의 ssc/stc/dsc 파일에 정의된 객체 또는 그 상위 객체와 일치해야 하며, 경로 형식이어야 합니다(예: Sol/Earth/Moon)", updateHint: "'이동'에 사용할 객체 경로입니다. 입력한다면 이 애드온의 ssc/stc/dsc 파일에 정의된 객체 또는 그 상위 객체와 일치해야 하며, 경로 형식이어야 합니다(예: Sol/Earth/Moon)", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
+    { key: 'main_script_name', display: '주 스크립트 이름', elementName: 'submission-main-script-name', type: 'short-text', hint: "주 스크립트 파일의 상대 경로. 구분 기호로 \"/\"를 사용하세요(예: scripts/main.celx).", updateHint: "주 스크립트 파일의 상대 경로. 구분 기호로 \"/\"를 사용하세요(예: scripts/main.celx).", targetSelect: 'submission-type', targetSelectValue: ['script'] },
+    { key: 'cover_image', display: '대표 이미지', elementName: 'submission-cover-image', type: 'file', hint: "필수. JPEG (.jpg).", updateHint: "JPEG (.jpg).", fileExtension: 'jpg'},
+    { key: 'addon', display: '애드온', elementName: 'submission-addon', type: 'file', hint: "필수. ZIP (.zip).", updateHint: "ZIP (.zip).", fileExtension: 'zip' },
+    { key: 'remove_rich_description', display: '기존 서식 있는 설명을 제거하시겠습니까?', elementName: 'submission-remove-rich-description', type: 'checkbox', hint: "서식 있는 설명을 제거하려면 이 체크박스를 선택하세요. 애드온 업데이트 시에만 유효합니다", updateHint: "기존 리치 설명을 바꾸지 않고 삭제하려면 활성화하세요.", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; }},
+    { key: 'rich_description', display: '서식 있는 설명을 포함하시겠습니까?', elementName: 'submission-rich-description', type: 'checkbox', ignored: true, hint: "선택 사항. HTML 텍스트, 이미지, 참고 사항, YouTube 동영상이 포함된 리치 설명을 추가할 수 있습니다. 설명 텍스트와 JPEG 표지 이미지는 필수입니다.", updateHint: "활성화하면 리치 설명 전체를 바꿉니다. HTML 텍스트와 JPEG 표지를 포함하세요. 생략된 기존 부분은 유지되지 않습니다.", targetCheckBox: ['submission-remove-rich-description'], targetCheckBoxValue: [false] },
+    { key: 'rich_description_base', display: '서식 있는 설명 텍스트', elementName: 'submission-rich-description-base', type: 'long-text', hint: "HTML을 지원합니다. 입력하지 않으면 아래의 모든 항목이 무시됩니다. 애드온 링크에는 celaddon://item?item=ADDON_ID를, 문서 링크에는 celguide://guide?guide=ARTICLE_ID를 사용하세요", updateHint: "HTML을 지원합니다. 입력하지 않으면 아래의 모든 항목이 무시됩니다. 애드온 링크에는 celaddon://item?item=ADDON_ID를, 문서 링크에는 celguide://guide?guide=ARTICLE_ID를 사용하세요", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/base' },
+    { key: 'rich_description_notes', display: '참고 사항', elementName: 'submission-rich-description-notes', type: 'long-text-list', hint: "HTML 지원", updateHint: "HTML 지원", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/notes' },
+    { key: 'rich_description_note_type', display: '참고 사항 유형', elementName: 'submission-rich-description-note-type', type: 'text-select', values: [{ name: '참고', id: 'note' }, { name: '중요', id: 'important' }, { name: '경고', id: 'warning' }], hint: "참고 사항이 있을 때만 사용하는 유형입니다. 중요한 참고 사항은 노란색 배경으로, 경고는 빨간색 배경으로 표시됩니다", updateHint: "참고 사항이 있을 때만 사용하는 유형입니다. 중요한 참고 사항은 노란색 배경으로, 경고는 빨간색 배경으로 표시됩니다", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/note_type' },
+    { key: 'rich_description_cover_image', display: '대표 이미지', elementName: 'submission-rich-description-cover-image', type: 'file', hint: "서식 있는 설명을 입력할 때 필수", updateHint: "서식 있는 설명을 입력할 때 필수", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/cover_image', fileExtension: 'jpg' },
+    { key: 'rich_description_cover_image_caption', display: '대표 이미지 설명', elementName: 'submission-rich-description-cover-image-caption', type: 'long-text', hint: "HTML 지원", updateHint: "HTML 지원", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/cover_image' },
+    { key: 'rich_description_detail_images', display: '상세 이미지', elementName: 'submission-rich-description-detail-images', type: 'file-list', hint: "선택 사항. 리치 설명에 표시할 JPEG 이미지.", updateHint: "선택 사항. 리치 설명에 표시할 JPEG 이미지.", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/detail_image_', fileExtension: 'jpg' },
+    { key: 'rich_description_detail_image_captions', display: '상세 이미지 설명', elementName: 'submission-rich-description-detail-image-captions', type: 'long-text-list', hint: "HTML을 지원합니다. 위 상세 이미지의 설명을 이미지와 같은 순서로 입력하세요. 설명이 필요 없는 이미지는 해당 항목을 비워 두세요", updateHint: "HTML을 지원합니다. 위 상세 이미지의 설명을 이미지와 같은 순서로 입력하세요. 설명이 필요 없는 이미지는 해당 항목을 비워 두세요", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/detail_image_', listFileMode: 'separate' },
+    { key: 'rich_description_youtube_ids', display: 'YouTube ID', elementName: 'submission-rich-description-youtube-ids', type: 'short-text-list', hint: "YouTube 동영상 ID", updateHint: "YouTube 동영상 ID", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/youtube_ids' },
+    { key: 'rich_description_additional_leading', display: '추가 도입 내용', elementName: 'submission-rich-description-additional-leading', type: 'long-text', hint: "HTML을 지원합니다. 대표 이미지 뒤에 삽입됩니다", updateHint: "HTML을 지원합니다. 대표 이미지 뒤에 삽입됩니다", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/additional_leading', fileExtension: 'html' },
+    { key: 'rich_description_additional_trailing', display: '추가 마무리 내용', elementName: 'submission-rich-description-additional-trailing', type: 'long-text', hint: "HTML을 지원합니다. 끝에 삽입됩니다", updateHint: "HTML을 지원합니다. 끝에 삽입됩니다", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/additional_trailing', fileExtension: 'html' },
   ]
+
   const submissionForm = document.getElementById('addon-submission-form');
   // Clear all children
   submissionForm.innerHTML = '';
+
+  const modeGroup = document.createElement('div');
+  modeGroup.classList.add('field-group');
+  const modeLabel = document.createElement('label');
+  modeLabel.classList.add('form-label');
+  modeLabel.htmlFor = 'submission-mode';
+  modeLabel.innerText = messages.mode;
+  const submissionMode = document.createElement('select');
+  submissionMode.id = 'submission-mode';
+  submissionMode.classList.add('form-control');
+  submissionMode.required = true;
+  submissionMode.setAttribute('aria-describedby', 'submission-mode-hint');
+  for (const value of ['', 'update', 'remove', 'create']) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.innerText = value ? messages[value] : messages.choose;
+    submissionMode.appendChild(option);
+  }
+  const modeHint = document.createElement('p');
+  modeHint.id = 'submission-mode-hint';
+  modeHint.classList.add('form-hint');
+  modeHint.setAttribute('aria-live', 'polite');
+  modeGroup.appendChild(modeLabel);
+  modeGroup.appendChild(submissionMode);
+  modeGroup.appendChild(modeHint);
+  submissionForm.appendChild(modeGroup);
   const submitButton = document.getElementById('addon-submit-button');
   const submissionStatus = document.getElementById('addon-submission-status');
   const submissionProgress = document.getElementById('addon-submission-progress');
   async function uploadZip() {
     CelestiaCloudKitManager.page.hideError();
+
+    if (!submissionMode.reportValidity()) return;
+    const idInput = document.getElementById('submission-id-requirement');
+    idInput.value = idInput.value.trim();
+    if ((submissionMode.value === 'update' || submissionMode.value === 'remove') && idInput.value.length !== 36) {
+      CelestiaCloudKitManager.page.showErrorText(messages.idError);
+      idInput.focus();
+      return;
+    }
+    if (submissionMode.value === 'create' && idInput.value !== '' && !/^[0-9A-F]{1,8}$/.test(idInput.value)) {
+      CelestiaCloudKitManager.page.showErrorText(messages.idPrefixError);
+      idInput.focus();
+      return;
+    }
     let zip = new JSZip();
+    if (submissionMode.value === 'remove') zip.file('category.txt', 'remove');
     for (var i = 0; i < submissionElements.length; i++) {
       const element = submissionElements[i];
       if (element.ignored) continue;
-      if (document.getElementById(element.elementName).style.display == 'none') continue;
+      if (!element.enabled) continue;
       var filename = element.key;
       if (element.overrideFilename)
         filename = element.overrideFilename;
@@ -288,7 +348,38 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     const controls = [];
     const element = submissionElements[i];
     const fieldGroup = document.createElement('div');
-    fieldGroup.classList.add('field-group');
+
+    fieldGroup.classList.add('form-fields', 'stack');
+    fieldGroup.id = element.elementName + '-group';
+    element.fieldGroup = fieldGroup;
+    const fieldset = document.createElement('fieldset');
+    fieldset.style.border = '0';
+    fieldset.style.padding = '0';
+    fieldset.style.margin = '0';
+    fieldset.style.minWidth = '0';
+    fieldset.classList.add('field-group');
+    fieldset.id = element.elementName + '-fields';
+    fieldset.setAttribute('aria-labelledby', element.elementName + '-label');
+    element.fieldset = fieldset;
+    if (element.key !== 'id_requirement' && element.key !== 'type' &&
+        element.type !== 'checkbox' && !element.key.startsWith('rich_description_')) {
+      const changeLabel = document.createElement('label');
+      changeLabel.classList.add('form-label', 'field-group', 'field-group-check');
+      const changeSwitch = document.createElement('input');
+      changeSwitch.type = 'checkbox';
+      changeSwitch.classList.add('form-check');
+      changeSwitch.id = element.elementName + '-change';
+      changeLabel.htmlFor = changeSwitch.id;
+      changeSwitch.setAttribute('role', 'switch');
+      changeSwitch.setAttribute('aria-controls', fieldset.id);
+      changeSwitch.setAttribute('aria-describedby', element.elementName + '-hint');
+      changeSwitch.addEventListener('change', updateControlStates);
+      changeLabel.appendChild(changeSwitch);
+      changeLabel.appendChild(document.createTextNode(messages.change.replace('{0}', element.display)));
+      fieldGroup.appendChild(changeLabel);
+      element.changeSwitch = changeSwitch;
+      element.changeLabel = changeLabel;
+    }
     const label = document.createElement('label');
     label.classList.add('form-label');
     label.id = `${element.elementName}-label`;
@@ -413,7 +504,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
       var input = document.createElement('input');
       input.type = 'checkbox';
       input.classList.add('form-check');
-      fieldGroup.classList.add('field-group-check');
+      input.setAttribute('role', 'switch');
+      fieldset.classList.add('field-group-check');
       input.id = element.elementName;
       input.name = element.elementName;
       controls.push(input);
@@ -444,77 +536,79 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     }
 
     for (var j = 0; j < controls.length; j++) {
-      fieldGroup.appendChild(controls[j]);
+      fieldset.appendChild(controls[j]);
     }
+    fieldGroup.appendChild(fieldset);
     submissionForm.appendChild(fieldGroup);
 
-    if (element.targetCheckBox || element.targetSelect) {
-      const checkboxes = [];
-      const checkboxValues = [];
-      const selects = [];
-      const selectValues = [];
-      if (Array.isArray(element.targetCheckBox)) {
-        for (var j = 0; j < element.targetCheckBox.length; j++) {
-          checkboxes.push(document.getElementById(element.targetCheckBox[j]));
-          checkboxValues.push(element.targetCheckBoxValue[j]);
-        }
-      } else if (element.targetCheckBox) {
-        checkboxes.push(document.getElementById(element.targetCheckBox));
-        checkboxValues.push(element.targetCheckBoxValue);
+    const field = document.getElementById(element.elementName);
+    if (element.type === 'checkbox' || element.key === 'type') {
+      field.addEventListener('change', updateControlStates);
+    }
+  }
+  function updateControlStates() {
+    const mode = submissionMode.value;
+    modeHint.innerText = mode ? messages[mode + 'Hint'] : messages.chooseHint;
+    for (const element of submissionElements) {
+      const field = document.getElementById(element.elementName);
+      const isID = element.key === 'id_requirement';
+      const richDetail = element.key.startsWith('rich_description_');
+      let visible = mode !== '' && (mode !== 'remove' || isID);
+      if (element.key === 'type') visible = mode === 'create';
+      if (element.key === 'remove_dependencies' || element.key === 'remove_rich_description') {
+        visible = mode === 'update';
       }
-      if (Array.isArray(element.targetSelect)) {
-        for (var j = 0; j < element.targetSelect.length; j++) {
-          selects.push(document.getElementById(element.targetSelect[j]));
-          if (Array.isArray(targetSelectValue[j])) {
-            selectValues.push(element.targetSelectValue[j]);
-          } else {
-            selectValues.push([element.targetSelectValue[j]])
-          }
-        }
-      } else if (element.targetSelect) {
-        selects.push(document.getElementById(element.targetSelect));
-        if (Array.isArray(element.targetSelectValue)) {
-          selectValues.push(element.targetSelectValue);
-        } else {
-          selectValues.push([element.targetSelectValue])
-        }
-      }
-
-      function updateControlVisibility() {
-        let allSatisfy = true;
-        for (var j = 0; j < checkboxes.length; j++) {
-          if (checkboxes[j].checked != checkboxValues[j]) {
-            allSatisfy = false;
-            break;
-          }
-        }
-        for (var j = 0; j < selects.length; j++) {
-          if (!selectValues[j].includes(selects[j].value)) {
-            allSatisfy = false;
-            break;
-          }
-        }
-        for (var j = 0; j < controls.length; j++) {
-          controls[j].style.display = allSatisfy ? '' : 'none';
-        }
-        fieldGroup.style.display = allSatisfy ? '' : 'none';
-      }
-
-      updateControlVisibility();
-
-      for (var j = 0; j < checkboxes.length; j++) {
-        checkboxes[j].addEventListener('change', function() {
-          updateControlVisibility();
+      if (element.targetCheckBox) {
+        const targets = [].concat(element.targetCheckBox);
+        const values = [].concat(element.targetCheckBoxValue);
+        visible = visible && targets.every((id, index) => {
+          return document.getElementById(id).checked === values[index];
         });
       }
-
-      for (var j = 0; j < selects.length; j++) {
-        selects[j].addEventListener('change', function() {
-          updateControlVisibility();
-        });
+      if (element.targetSelect && mode === 'create') {
+        visible = visible && element.targetSelectValue.includes(document.getElementById(element.targetSelect).value);
+      }
+      const enabled = visible && (mode !== 'update' || isID || richDetail ||
+        element.type === 'checkbox' || element.changeSwitch.checked);
+      element.enabled = enabled;
+      element.fieldGroup.hidden = !visible;
+      element.fieldGroup.style.display = visible ? '' : 'none';
+      element.fieldset.disabled = !enabled;
+      element.fieldset.hidden = !enabled;
+      element.fieldset.style.display = enabled ? '' : 'none';
+      if (element.changeSwitch) {
+        element.changeLabel.hidden = mode !== 'update';
+        element.changeLabel.style.display = mode === 'update' ? '' : 'none';
+        element.changeSwitch.disabled = mode !== 'update' || !visible;
+      }
+      if (isID) {
+        field.required = mode === 'update' || mode === 'remove';
+        document.getElementById(element.elementName + '-label').innerText =
+          (field.required ? messages.idLabel : element.display) + ':';
+      }
+      if (element.key === 'rich_description') {
+        document.getElementById(element.elementName + '-label').innerText =
+          (mode === 'update' ? messages.changeRichDescription : element.display) + ':';
+      }
+      if (!visible) continue;
+      const hint = document.getElementById(element.elementName + '-hint');
+      if (isID) {
+        hint.innerText = mode === 'remove' ? messages.idRemove : mode === 'update' ? messages.idUpdate : messages.idCreate;
+      } else {
+        hint.innerText = mode === 'update' ? element.updateHint : element.hint;
       }
     }
   }
+  submissionMode.addEventListener('change', function() {
+    // Keep entered values, but require a fresh opt-in after changing submission type.
+    for (const element of submissionElements) {
+      if (element.changeSwitch) element.changeSwitch.checked = false;
+      if (element.type === 'checkbox') document.getElementById(element.elementName).checked = false;
+    }
+    updateControlStates();
+  });
+  updateControlStates();
+
 };
 </script>
 <script>

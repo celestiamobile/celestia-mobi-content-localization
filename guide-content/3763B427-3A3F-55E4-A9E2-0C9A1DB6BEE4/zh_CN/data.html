@@ -1,5 +1,5 @@
 <script type="text/javascript" src="{0}"></script>
-<p>请填写所有标记为必填的字段。只有在确实必要时才填写可选字段。如果在没有充分必要性的情况下填写可选字段，你的附加组件提交将被拒绝。</p>
+<p>请先选择更新、移除或创建附加组件。</p>
 <div class="stack"><div id="github-sign-in-button" class="action-row" style="display:none;"><button class="button-filled" id="github-sign-in-button-button">使用 GitHub 登录</button></div>
 <div id="addon-submission-area" class="stack"><div id="addon-submission-form" class="form-fields stack"></div><div class="action-row form-actions"><button id="addon-submit-button" disabled class="button-filled">提交</button></div><p id="addon-submission-status" class="feedback feedback-info" role="status" aria-live="polite" style="display:none;"></p><progress id="addon-submission-progress" class="form-progress" value="0" max="100" aria-label="上传进度" style="display:none;"></progress></div>
 <p id="error-information-text" class="feedback feedback-error" role="alert" style="display:none;"></p></div>
@@ -69,49 +69,109 @@ CelestiaCloudKitManager.loadCategories = function() {
 }
 
 CelestiaCloudKitManager.onDataFetched = function(categories) {
+  const messages = {
+    "idPrefixError": "请输入 1-8 个字符的 ID 前缀（仅限 0-9 和大写 A-F），或留空。创建附加组件时请勿填写完整 ID。",
+    "idLabel": "附加组件 ID",
+    "changeRichDescription": "修改富文本描述",
+    "mode": "你想提交什么？",
+    "choose": "请选择提交类型",
+    "update": "更新附加组件",
+    "remove": "移除附加组件",
+    "create": "创建附加组件",
+    "chooseHint": "选择提交类型后，将显示相关字段。",
+    "updateHint": "填写现有附加组件的 ID，然后仅启用需要修改的字段。禁用的字段不会提交，并会保留当前值。",
+    "removeHint": "填写要移除的附加组件的完整 ID。无需提供其他信息。",
+    "createHint": "请填写新附加组件的所有必填字段。仅在必要时填写可选字段。",
+    "change": "修改{0}",
+    "idCreate": "可选。填写新附加组件 ID 所需的开头几个字符。留空则自动生成 ID。 最多 8 个字符，仅限 0-9 和大写 A-F。",
+    "idUpdate": "必填。请输入要更新的现有附加组件的完整 ID。",
+    "idRemove": "必填。请输入要移除的现有附加组件的完整 ID。",
+    "idError": "请输入完整的 36 位附加组件 ID。"
+  };
   const submissionElements = [
-    { key: 'remove', display: '移除此附加组件？', elementName: 'submission-remove', type: 'checkbox', hint: '将此附加组件标记为待移除', overrideFilename: 'category', fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
-    { key: 'title', display: '标题', elementName: 'submission-title', type: 'short-text', hint: '新附加组件必填', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'category', display: '分类', elementName: 'submission-category', type: 'reference-select', values: categories, hint: '新附加组件必填。分类的 ID', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'type', display: '类型', elementName: 'submission-type', type: 'text-select', values: [{ name: '无', id: 'none' }, { name: '附加组件', id: 'addon' }, { name: '脚本', id: 'script' }], hint: '脚本类附加组件请选择“脚本”。更新附加组件时必须选择“无”，创建新附加组件时不得选择“无”', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'id_requirement', display: '附加组件 ID', elementName: 'submission-id-requirement', type: 'short-text', hint: '更新或移除现有附加组件时必填。更新时，请在此填写完整的附加组件 ID，其他字段仅填写有改动的部分' },
-    { key: 'authors', display: '作者', elementName: 'submission-authors', type: 'short-text-list', hint: '新附加组件必填。附加组件的作者', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'original_publish_time', display: '首次发布日期', elementName: 'submission-original-publish-time', type: 'date', hint: '可选。仅适用于最初发布在其他网站上的附加组件。请填写在该网站上首次发布的日期。未知或未更改时请留空', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'original_url', display: '原始 URL', elementName: 'submission-original-url', type: 'short-text', hint: '可选。仅适用于最初发布在其他网站上的附加组件。请填写指向该网站上原始发布页面的 HTTP 或 HTTPS 链接。未知或未更改时请留空', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'remove_dependencies', display: '移除依赖要求', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: '勾选此项以移除依赖要求', fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; }, targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'dependencies', display: '依赖项', elementName: 'submission-dependencies', type: 'short-text-list', hint: '此附加组件所依赖的附加组件 ID', targetCheckBox: ['submission-remove', 'submission-remove-dependencies'], targetCheckBoxValue: [false, false] },
-    { key: 'rank', display: '排序优先级', elementName: 'submission-rank', type: 'int', hint: '普通附加组件请留空，将按优先级 0 处理。只有在确实需要自定义显示顺序时才指定优先级。同一分类中，优先级较高的附加组件会优先显示', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'description', display: '描述', elementName: 'submission-description', type: 'long-text', hint: '新附加组件必填。附加组件的纯文本描述', targetCheckBox: 'submission-remove', targetCheckBoxValue: false },
-    { key: 'demo_object_name', display: '演示对象名称', elementName: 'submission-demo-object-name', type: 'short-text', hint: '用于“前往”的对象路径。如果填写，必须对应此附加组件的 ssc/stc/dsc 文件中定义的某个对象或其上级对象，并使用路径格式（例如 Sol/Earth/Moon）', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, targetSelect: 'submission-type', targetSelectValue: ['addon', 'none'] },
-    { key: 'main_script_name', display: '主脚本名称', elementName: 'submission-main-script-name', type: 'short-text', hint: '主脚本文件的文件名', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, targetSelect: 'submission-type', targetSelectValue: ['script', 'none'] },
-    { key: 'cover_image', display: '封面图片', elementName: 'submission-cover-image', type: 'file', hint: '新附加组件必填', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, fileExtension: 'jpg'},
-    { key: 'addon', display: '附加组件', elementName: 'submission-addon', type: 'file', hint: '新附加组件必填', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, fileExtension: 'zip' },
-    { key: 'remove_rich_description', display: '移除现有富文本描述？', elementName: 'submission-remove-rich-description', type: 'checkbox', hint: '勾选此项以移除富文本描述。仅在更新附加组件时有效', targetCheckBox: 'submission-remove', targetCheckBoxValue: false, fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; }},
-    { key: 'rich_description', display: '包含富文本描述？', elementName: 'submission-rich-description', type: 'checkbox', ignored: true, targetCheckBox: ['submission-remove', 'submission-remove-rich-description'], targetCheckBoxValue: [false, false] },
-    { key: 'rich_description_base', display: '富文本描述正文', elementName: 'submission-rich-description-base', type: 'long-text', hint: '支持 HTML。如果不填写，以下所有字段都将被忽略。附加组件链接请使用 celaddon://item?item=ADDON_ID，文章链接请使用 celguide://guide?guide=ARTICLE_ID', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/base' },
-    { key: 'rich_description_notes', display: '注释', elementName: 'submission-rich-description-notes', type: 'long-text-list', hint: '支持 HTML', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/notes' },
-    { key: 'rich_description_note_type', display: '注释类型', elementName: 'submission-rich-description-note-type', type: 'text-select', values: [{ name: '提示', id: 'note' }, { name: '重要', id: 'important' }, { name: '警告', id: 'warning' }], hint: '仅在有注释时使用。重要注释使用黄色背景，警告注释使用红色背景', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/note_type' },
-    { key: 'rich_description_cover_image', display: '封面图片', elementName: 'submission-rich-description-cover-image', type: 'file', hint: '提供富文本描述时必填', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/cover_image', fileExtension: 'jpg' },
-    { key: 'rich_description_cover_image_caption', display: '封面图片说明', elementName: 'submission-rich-description-cover-image-caption', type: 'long-text', hint: '支持 HTML', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/cover_image' },
-    { key: 'rich_description_detail_images', display: '详情图片', elementName: 'submission-rich-description-detail-images', type: 'file-list', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/detail_image_', fileExtension: 'jpg' },
-    { key: 'rich_description_detail_image_captions', display: '详情图片说明', elementName: 'submission-rich-description-detail-image-captions', type: 'long-text-list', hint: '支持 HTML。请按照上方详情图片的顺序填写图片说明。如果某张图片不需要说明，请将对应字段留空', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/detail_image_', listFileMode: 'separate' },
-    { key: 'rich_description_youtube_ids', display: 'YouTube ID', elementName: 'submission-rich-description-youtube-ids', type: 'short-text-list', hint: 'YouTube 视频的 ID', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/youtube_ids' },
-    { key: 'rich_description_additional_leading', display: '附加开头内容', elementName: 'submission-rich-description-additional-leading', type: 'long-text', hint: '支持 HTML。将插入封面图片之后', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/additional_leading', fileExtension: 'html' },
-    { key: 'rich_description_additional_trailing', display: '附加结尾内容', elementName: 'submission-rich-description-additional-trailing', type: 'long-text', hint: '支持 HTML。将插入末尾', targetCheckBox: ['submission-remove', 'submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, false, true], overrideFilename: 'rich_description/additional_trailing', fileExtension: 'html' },
+    { key: 'id_requirement', display: "ID 前缀", elementName: 'submission-id-requirement', type: 'short-text', hint: "可选。填写新附加组件 ID 所需的开头几个字符。留空则自动生成 ID。 最多 8 个字符，仅限 0-9 和大写 A-F。" },
+    { key: 'title', display: '标题', elementName: 'submission-title', type: 'short-text', hint: "必填。", updateHint: "请输入新标题。" },
+    { key: 'category', display: '分类', elementName: 'submission-category', type: 'reference-select', values: categories, hint: "必填。 分类的 ID", updateHint: "请选择新分类。" },
+    { key: 'type', display: '类型', elementName: 'submission-type', type: 'text-select', values: [{ name: '无', id: 'none' }, { name: '附加组件', id: 'addon' }, { name: '脚本', id: 'script' }], hint: "必填。天体类附加组件请选择“附加组件”，脚本类请选择“脚本”。" },
+    { key: 'authors', display: '作者', elementName: 'submission-authors', type: 'short-text-list', hint: "必填。 附加组件的作者", updateHint: "附加组件的作者。 请输入完整的替换列表，而不只是有改动的条目。" },
+    { key: 'original_publish_time', display: '首次发布日期', elementName: 'submission-original-publish-time', type: 'date', hint: "可选。仅适用于最初发布在其他网站上的附加组件。请填写在该网站上首次发布的日期。未知或未更改时请留空", updateHint: "可选。仅适用于最初发布在其他网站上的附加组件。请填写在该网站上首次发布的日期。未知或未更改时请留空" },
+    { key: 'original_url', display: '原始 URL', elementName: 'submission-original-url', type: 'short-text', hint: "可选。仅适用于最初发布在其他网站上的附加组件。请填写指向该网站上原始发布页面的 HTTP 或 HTTPS 链接。未知或未更改时请留空", updateHint: "可选。仅适用于最初发布在其他网站上的附加组件。请填写指向该网站上原始发布页面的 HTTP 或 HTTPS 链接。未知或未更改时请留空" },
+    { key: 'remove_dependencies', display: '移除依赖要求', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "勾选此项以移除依赖要求", updateHint: "勾选此项以移除依赖要求", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
+    { key: 'dependencies', display: '依赖项', elementName: 'submission-dependencies', type: 'short-text-list', hint: "此附加组件所依赖的附加组件 ID", updateHint: "此附加组件所依赖的附加组件 ID。 请输入完整的替换列表，而不只是有改动的条目。", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
+    { key: 'rank', display: '排序优先级', elementName: 'submission-rank', type: 'int', hint: "普通附加组件请留空，将按优先级 0 处理。只有在确实需要自定义显示顺序时才指定优先级。同一分类中，优先级较高的附加组件会优先显示", updateHint: "仅在需要自定义顺序时设置新的排序优先级。填写 0 可恢复普通优先级。数值越高越靠前显示。" },
+    { key: 'description', display: '描述', elementName: 'submission-description', type: 'long-text', hint: "必填。 附加组件的纯文本描述", updateHint: "附加组件的纯文本描述" },
+    { key: 'demo_object_name', display: '演示对象名称', elementName: 'submission-demo-object-name', type: 'short-text', hint: "用于“前往”的对象路径。如果填写，必须对应此附加组件的 ssc/stc/dsc 文件中定义的某个对象或其上级对象，并使用路径格式（例如 Sol/Earth/Moon）", updateHint: "用于“前往”的对象路径。如果填写，必须对应此附加组件的 ssc/stc/dsc 文件中定义的某个对象或其上级对象，并使用路径格式（例如 Sol/Earth/Moon）", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
+    { key: 'main_script_name', display: '主脚本名称', elementName: 'submission-main-script-name', type: 'short-text', hint: "主脚本文件的相对路径，使用“/”作为分隔符（例如 scripts/main.celx）。", updateHint: "主脚本文件的相对路径，使用“/”作为分隔符（例如 scripts/main.celx）。", targetSelect: 'submission-type', targetSelectValue: ['script'] },
+    { key: 'cover_image', display: '封面图片', elementName: 'submission-cover-image', type: 'file', hint: "必填。 JPEG (.jpg).", updateHint: "JPEG (.jpg).", fileExtension: 'jpg'},
+    { key: 'addon', display: '附加组件', elementName: 'submission-addon', type: 'file', hint: "必填。 ZIP (.zip).", updateHint: "ZIP (.zip).", fileExtension: 'zip' },
+    { key: 'remove_rich_description', display: '移除现有富文本描述？', elementName: 'submission-remove-rich-description', type: 'checkbox', hint: "勾选此项以移除富文本描述。仅在更新附加组件时有效", updateHint: "启用以移除现有富文本描述，而不是替换它。", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; }},
+    { key: 'rich_description', display: '包含富文本描述？', elementName: 'submission-rich-description', type: 'checkbox', ignored: true, hint: "可选。可添加包含 HTML 文本、图片、注释和 YouTube 视频的富文本描述。描述文本和 JPEG 封面图为必填项。", updateHint: "启用后将替换整个富文本描述。请提供 HTML 文本和 JPEG 封面图；旧描述中未提供的部分不会保留。", targetCheckBox: ['submission-remove-rich-description'], targetCheckBoxValue: [false] },
+    { key: 'rich_description_base', display: '富文本描述正文', elementName: 'submission-rich-description-base', type: 'long-text', hint: "支持 HTML。如果不填写，以下所有字段都将被忽略。附加组件链接请使用 celaddon://item?item=ADDON_ID，文章链接请使用 celguide://guide?guide=ARTICLE_ID", updateHint: "支持 HTML。如果不填写，以下所有字段都将被忽略。附加组件链接请使用 celaddon://item?item=ADDON_ID，文章链接请使用 celguide://guide?guide=ARTICLE_ID", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/base' },
+    { key: 'rich_description_notes', display: '注释', elementName: 'submission-rich-description-notes', type: 'long-text-list', hint: "支持 HTML", updateHint: "支持 HTML", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/notes' },
+    { key: 'rich_description_note_type', display: '注释类型', elementName: 'submission-rich-description-note-type', type: 'text-select', values: [{ name: '提示', id: 'note' }, { name: '重要', id: 'important' }, { name: '警告', id: 'warning' }], hint: "仅在有注释时使用。重要注释使用黄色背景，警告注释使用红色背景", updateHint: "仅在有注释时使用。重要注释使用黄色背景，警告注释使用红色背景", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/note_type' },
+    { key: 'rich_description_cover_image', display: '封面图片', elementName: 'submission-rich-description-cover-image', type: 'file', hint: "提供富文本描述时必填", updateHint: "提供富文本描述时必填", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/cover_image', fileExtension: 'jpg' },
+    { key: 'rich_description_cover_image_caption', display: '封面图片说明', elementName: 'submission-rich-description-cover-image-caption', type: 'long-text', hint: "支持 HTML", updateHint: "支持 HTML", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/cover_image' },
+    { key: 'rich_description_detail_images', display: '详情图片', elementName: 'submission-rich-description-detail-images', type: 'file-list', hint: "可选。富文本描述中展示的 JPEG 图片。", updateHint: "可选。富文本描述中展示的 JPEG 图片。", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/detail_image_', fileExtension: 'jpg' },
+    { key: 'rich_description_detail_image_captions', display: '详情图片说明', elementName: 'submission-rich-description-detail-image-captions', type: 'long-text-list', hint: "支持 HTML。请按照上方详情图片的顺序填写图片说明。如果某张图片不需要说明，请将对应字段留空", updateHint: "支持 HTML。请按照上方详情图片的顺序填写图片说明。如果某张图片不需要说明，请将对应字段留空", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/detail_image_', listFileMode: 'separate' },
+    { key: 'rich_description_youtube_ids', display: 'YouTube ID', elementName: 'submission-rich-description-youtube-ids', type: 'short-text-list', hint: "YouTube 视频的 ID", updateHint: "YouTube 视频的 ID", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/youtube_ids' },
+    { key: 'rich_description_additional_leading', display: '附加开头内容', elementName: 'submission-rich-description-additional-leading', type: 'long-text', hint: "支持 HTML。将插入封面图片之后", updateHint: "支持 HTML。将插入封面图片之后", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/additional_leading', fileExtension: 'html' },
+    { key: 'rich_description_additional_trailing', display: '附加结尾内容', elementName: 'submission-rich-description-additional-trailing', type: 'long-text', hint: "支持 HTML。将插入末尾", updateHint: "支持 HTML。将插入末尾", targetCheckBox: ['submission-remove-rich-description', 'submission-rich-description'], targetCheckBoxValue: [false, true], overrideFilename: 'rich_description/additional_trailing', fileExtension: 'html' },
   ]
+
   const submissionForm = document.getElementById('addon-submission-form');
   // Clear all children
   submissionForm.innerHTML = '';
+
+  const modeGroup = document.createElement('div');
+  modeGroup.classList.add('field-group');
+  const modeLabel = document.createElement('label');
+  modeLabel.classList.add('form-label');
+  modeLabel.htmlFor = 'submission-mode';
+  modeLabel.innerText = messages.mode;
+  const submissionMode = document.createElement('select');
+  submissionMode.id = 'submission-mode';
+  submissionMode.classList.add('form-control');
+  submissionMode.required = true;
+  submissionMode.setAttribute('aria-describedby', 'submission-mode-hint');
+  for (const value of ['', 'update', 'remove', 'create']) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.innerText = value ? messages[value] : messages.choose;
+    submissionMode.appendChild(option);
+  }
+  const modeHint = document.createElement('p');
+  modeHint.id = 'submission-mode-hint';
+  modeHint.classList.add('form-hint');
+  modeHint.setAttribute('aria-live', 'polite');
+  modeGroup.appendChild(modeLabel);
+  modeGroup.appendChild(submissionMode);
+  modeGroup.appendChild(modeHint);
+  submissionForm.appendChild(modeGroup);
   const submitButton = document.getElementById('addon-submit-button');
   const submissionStatus = document.getElementById('addon-submission-status');
   const submissionProgress = document.getElementById('addon-submission-progress');
   async function uploadZip() {
     CelestiaCloudKitManager.page.hideError();
+
+    if (!submissionMode.reportValidity()) return;
+    const idInput = document.getElementById('submission-id-requirement');
+    idInput.value = idInput.value.trim();
+    if ((submissionMode.value === 'update' || submissionMode.value === 'remove') && idInput.value.length !== 36) {
+      CelestiaCloudKitManager.page.showErrorText(messages.idError);
+      idInput.focus();
+      return;
+    }
+    if (submissionMode.value === 'create' && idInput.value !== '' && !/^[0-9A-F]{1,8}$/.test(idInput.value)) {
+      CelestiaCloudKitManager.page.showErrorText(messages.idPrefixError);
+      idInput.focus();
+      return;
+    }
     let zip = new JSZip();
+    if (submissionMode.value === 'remove') zip.file('category.txt', 'remove');
     for (var i = 0; i < submissionElements.length; i++) {
       const element = submissionElements[i];
       if (element.ignored) continue;
-      if (document.getElementById(element.elementName).style.display == 'none') continue;
+      if (!element.enabled) continue;
       var filename = element.key;
       if (element.overrideFilename)
         filename = element.overrideFilename;
@@ -288,7 +348,38 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     const controls = [];
     const element = submissionElements[i];
     const fieldGroup = document.createElement('div');
-    fieldGroup.classList.add('field-group');
+
+    fieldGroup.classList.add('form-fields', 'stack');
+    fieldGroup.id = element.elementName + '-group';
+    element.fieldGroup = fieldGroup;
+    const fieldset = document.createElement('fieldset');
+    fieldset.style.border = '0';
+    fieldset.style.padding = '0';
+    fieldset.style.margin = '0';
+    fieldset.style.minWidth = '0';
+    fieldset.classList.add('field-group');
+    fieldset.id = element.elementName + '-fields';
+    fieldset.setAttribute('aria-labelledby', element.elementName + '-label');
+    element.fieldset = fieldset;
+    if (element.key !== 'id_requirement' && element.key !== 'type' &&
+        element.type !== 'checkbox' && !element.key.startsWith('rich_description_')) {
+      const changeLabel = document.createElement('label');
+      changeLabel.classList.add('form-label', 'field-group', 'field-group-check');
+      const changeSwitch = document.createElement('input');
+      changeSwitch.type = 'checkbox';
+      changeSwitch.classList.add('form-check');
+      changeSwitch.id = element.elementName + '-change';
+      changeLabel.htmlFor = changeSwitch.id;
+      changeSwitch.setAttribute('role', 'switch');
+      changeSwitch.setAttribute('aria-controls', fieldset.id);
+      changeSwitch.setAttribute('aria-describedby', element.elementName + '-hint');
+      changeSwitch.addEventListener('change', updateControlStates);
+      changeLabel.appendChild(changeSwitch);
+      changeLabel.appendChild(document.createTextNode(messages.change.replace('{0}', element.display)));
+      fieldGroup.appendChild(changeLabel);
+      element.changeSwitch = changeSwitch;
+      element.changeLabel = changeLabel;
+    }
     const label = document.createElement('label');
     label.classList.add('form-label');
     label.id = `${element.elementName}-label`;
@@ -413,7 +504,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
       var input = document.createElement('input');
       input.type = 'checkbox';
       input.classList.add('form-check');
-      fieldGroup.classList.add('field-group-check');
+      input.setAttribute('role', 'switch');
+      fieldset.classList.add('field-group-check');
       input.id = element.elementName;
       input.name = element.elementName;
       controls.push(input);
@@ -444,77 +536,79 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     }
 
     for (var j = 0; j < controls.length; j++) {
-      fieldGroup.appendChild(controls[j]);
+      fieldset.appendChild(controls[j]);
     }
+    fieldGroup.appendChild(fieldset);
     submissionForm.appendChild(fieldGroup);
 
-    if (element.targetCheckBox || element.targetSelect) {
-      const checkboxes = [];
-      const checkboxValues = [];
-      const selects = [];
-      const selectValues = [];
-      if (Array.isArray(element.targetCheckBox)) {
-        for (var j = 0; j < element.targetCheckBox.length; j++) {
-          checkboxes.push(document.getElementById(element.targetCheckBox[j]));
-          checkboxValues.push(element.targetCheckBoxValue[j]);
-        }
-      } else if (element.targetCheckBox) {
-        checkboxes.push(document.getElementById(element.targetCheckBox));
-        checkboxValues.push(element.targetCheckBoxValue);
+    const field = document.getElementById(element.elementName);
+    if (element.type === 'checkbox' || element.key === 'type') {
+      field.addEventListener('change', updateControlStates);
+    }
+  }
+  function updateControlStates() {
+    const mode = submissionMode.value;
+    modeHint.innerText = mode ? messages[mode + 'Hint'] : messages.chooseHint;
+    for (const element of submissionElements) {
+      const field = document.getElementById(element.elementName);
+      const isID = element.key === 'id_requirement';
+      const richDetail = element.key.startsWith('rich_description_');
+      let visible = mode !== '' && (mode !== 'remove' || isID);
+      if (element.key === 'type') visible = mode === 'create';
+      if (element.key === 'remove_dependencies' || element.key === 'remove_rich_description') {
+        visible = mode === 'update';
       }
-      if (Array.isArray(element.targetSelect)) {
-        for (var j = 0; j < element.targetSelect.length; j++) {
-          selects.push(document.getElementById(element.targetSelect[j]));
-          if (Array.isArray(targetSelectValue[j])) {
-            selectValues.push(element.targetSelectValue[j]);
-          } else {
-            selectValues.push([element.targetSelectValue[j]])
-          }
-        }
-      } else if (element.targetSelect) {
-        selects.push(document.getElementById(element.targetSelect));
-        if (Array.isArray(element.targetSelectValue)) {
-          selectValues.push(element.targetSelectValue);
-        } else {
-          selectValues.push([element.targetSelectValue])
-        }
-      }
-
-      function updateControlVisibility() {
-        let allSatisfy = true;
-        for (var j = 0; j < checkboxes.length; j++) {
-          if (checkboxes[j].checked != checkboxValues[j]) {
-            allSatisfy = false;
-            break;
-          }
-        }
-        for (var j = 0; j < selects.length; j++) {
-          if (!selectValues[j].includes(selects[j].value)) {
-            allSatisfy = false;
-            break;
-          }
-        }
-        for (var j = 0; j < controls.length; j++) {
-          controls[j].style.display = allSatisfy ? '' : 'none';
-        }
-        fieldGroup.style.display = allSatisfy ? '' : 'none';
-      }
-
-      updateControlVisibility();
-
-      for (var j = 0; j < checkboxes.length; j++) {
-        checkboxes[j].addEventListener('change', function() {
-          updateControlVisibility();
+      if (element.targetCheckBox) {
+        const targets = [].concat(element.targetCheckBox);
+        const values = [].concat(element.targetCheckBoxValue);
+        visible = visible && targets.every((id, index) => {
+          return document.getElementById(id).checked === values[index];
         });
       }
-
-      for (var j = 0; j < selects.length; j++) {
-        selects[j].addEventListener('change', function() {
-          updateControlVisibility();
-        });
+      if (element.targetSelect && mode === 'create') {
+        visible = visible && element.targetSelectValue.includes(document.getElementById(element.targetSelect).value);
+      }
+      const enabled = visible && (mode !== 'update' || isID || richDetail ||
+        element.type === 'checkbox' || element.changeSwitch.checked);
+      element.enabled = enabled;
+      element.fieldGroup.hidden = !visible;
+      element.fieldGroup.style.display = visible ? '' : 'none';
+      element.fieldset.disabled = !enabled;
+      element.fieldset.hidden = !enabled;
+      element.fieldset.style.display = enabled ? '' : 'none';
+      if (element.changeSwitch) {
+        element.changeLabel.hidden = mode !== 'update';
+        element.changeLabel.style.display = mode === 'update' ? '' : 'none';
+        element.changeSwitch.disabled = mode !== 'update' || !visible;
+      }
+      if (isID) {
+        field.required = mode === 'update' || mode === 'remove';
+        document.getElementById(element.elementName + '-label').innerText =
+          (field.required ? messages.idLabel : element.display) + ':';
+      }
+      if (element.key === 'rich_description') {
+        document.getElementById(element.elementName + '-label').innerText =
+          (mode === 'update' ? messages.changeRichDescription : element.display) + ':';
+      }
+      if (!visible) continue;
+      const hint = document.getElementById(element.elementName + '-hint');
+      if (isID) {
+        hint.innerText = mode === 'remove' ? messages.idRemove : mode === 'update' ? messages.idUpdate : messages.idCreate;
+      } else {
+        hint.innerText = mode === 'update' ? element.updateHint : element.hint;
       }
     }
   }
+  submissionMode.addEventListener('change', function() {
+    // Keep entered values, but require a fresh opt-in after changing submission type.
+    for (const element of submissionElements) {
+      if (element.changeSwitch) element.changeSwitch.checked = false;
+      if (element.type === 'checkbox') document.getElementById(element.elementName).checked = false;
+    }
+    updateControlStates();
+  });
+  updateControlStates();
+
 };
 </script>
 <script>
