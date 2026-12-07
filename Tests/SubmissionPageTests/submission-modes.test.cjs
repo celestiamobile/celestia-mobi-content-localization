@@ -275,7 +275,7 @@ for (const locale of fs.readdirSync(pageDirectory)) {
     get('submission-type').dispatchEvent(new Event('change'));
     assert.equal(get('submission-demo-object-name-group').hidden, true);
     assert.equal(get('submission-main-script-name-group').hidden, false);
-    if (locale === 'en') assert.equal(get('submission-main-script-name-hint').innerText, 'Relative path to the main script file, using "/" as the separator (e.g. scripts/main.celx).');
+    if (locale === 'en') assert.equal(get('submission-main-script-name-hint').innerText, 'Optional. Relative path to the main script file, using "/" as the separator (e.g. scripts/main.celx).');
     get('submission-main-script-name').value = 'scripts/main.celx';
     get('submission-demo-object-name').value = 'Sol/Earth';
     get('submission-type').value = 'none';
