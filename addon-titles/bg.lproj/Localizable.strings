@@ -3304,6 +3304,9 @@
 // English: 6P/d'Arrest
 "7914CB4B-D753-EE30-5747-75CBCFBB3E50" = "6P/д'Аре";
 
+// English: Uranus Orbiter and Probe v2026
+//"792077BC-7F69-4451-A7FB-CA49AE0205F6" = "Uranus Orbiter and Probe v2026";
+
 // English: Kepler-141
 "7924AA66-2334-4BAA-88E7-85CB83DA360B" = "Кеплер-141";
 
@@ -5430,6 +5433,9 @@
 
 // English: UGC 4879
 "C92FDB39-B5FF-41A8-9323-6A680F927ED4" = "UGC 4879";
+
+// English: Triton Ocean World Surveyor
+//"C9396B5D-51D1-4E4D-9217-1C3C2499DF89" = "Triton Ocean World Surveyor";
 
 // English: Kepler-27
 "C96104C8-756B-4BCE-8CC7-3D59DB7F89EF" = "Кеплер-27";
