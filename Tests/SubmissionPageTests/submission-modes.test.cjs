@@ -182,9 +182,8 @@ for (const locale of fs.readdirSync(pageDirectory)) {
     get('submission-id-requirement').value = addonID;
     toggle('submission-min-version-change');
     if (locale === 'en') {
-      assert.match(get('submission-min-version-hint').innerText, /None removes/);
-      assert.doesNotMatch(get('submission-min-version-hint').innerText, /Optional|Change/);
-      assert.match(get('submission-min-version-hint').innerText, /None if it is unknown or no specific Celestia version is required/);
+      assert.equal(get('submission-min-version-hint').innerText,
+        'Select a Celestia version requirement. None removes the existing requirement.');
     }
     await submit();
     assert.deepEqual(archives[0], { 'id_requirement.txt': addonID, 'remove_min_version.txt': 'remove' });
