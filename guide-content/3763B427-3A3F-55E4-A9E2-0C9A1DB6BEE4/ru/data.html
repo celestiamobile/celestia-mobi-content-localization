@@ -70,6 +70,11 @@ CelestiaCloudKitManager.loadCategories = function() {
 
 CelestiaCloudKitManager.onDataFetched = function(categories) {
   const messages = {
+    "minVersion": "Минимальная версия",
+    "maxVersion": "Максимальная версия",
+    "versionHint": "Необязательно. Выберите требуемую версию Celestia или «Нет», если она неизвестна или не меняется.",
+    "noVersion": "Нет",
+    "versionRangeError": "Максимальная версия должна быть больше или равна минимальной.",
     "idPrefixError": "Введите префикс из 1-8 символов (0-9 и заглавные A-F) или оставьте поле пустым. При создании дополнения не вводите полный идентификатор.",
     "idLabel": "Идентификатор дополнения",
     "changeRichDescription": "Изменить расширенное описание",
@@ -99,6 +104,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     { key: 'remove_dependencies', display: 'Убрать требования к зависимостям', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "Отметьте этот флажок, чтобы убрать требования к зависимостям", updateHint: "Отметьте этот флажок, чтобы убрать требования к зависимостям", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
     { key: 'dependencies', display: 'Зависимости', elementName: 'submission-dependencies', type: 'short-text-list', hint: "Необязательно. Идентификаторы дополнений, от которых зависит это дополнение", updateHint: "Идентификаторы дополнений, от которых зависит это дополнение. Введите полный список для замены, а не только изменённые записи.", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
     { key: 'rank', display: 'Приоритет сортировки', elementName: 'submission-rank', type: 'int', hint: "Необязательно. Для обычных дополнений оставьте пустым; им будет присвоен приоритет 0. Указывайте приоритет только при крайней необходимости задать особый порядок отображения. Дополнения с более высоким приоритетом показываются в категории первыми", updateHint: "Задавайте новый приоритет только при необходимости особого порядка. Укажите 0 для обычного приоритета. Высокие значения показываются первыми." },
+    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
+    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
     { key: 'description', display: 'Описание', elementName: 'submission-description', type: 'long-text', hint: "Обязательно. Описание дополнения в виде обычного текста", updateHint: "Описание дополнения в виде обычного текста" },
     { key: 'demo_object_name', display: 'Имя демонстрационного объекта', elementName: 'submission-demo-object-name', type: 'short-text', hint: "Необязательно. Путь к объекту для команды «Перейти». Если указан, он должен соответствовать одному из объектов или предку объектов, определённых в файлах ssc/stc/dsc этого дополнения, и иметь формат пути (например, Sol/Earth/Moon)", updateHint: "Путь к объекту для команды «Перейти». Если указан, он должен соответствовать одному из объектов или предку объектов, определённых в файлах ssc/stc/dsc этого дополнения, и иметь формат пути (например, Sol/Earth/Moon)", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
     { key: 'main_script_name', display: 'Имя основного сценария', elementName: 'submission-main-script-name', type: 'short-text', hint: "Необязательно. Относительный путь к файлу основного сценария с разделителем \"/\" (например, scripts/main.celx).", updateHint: "Относительный путь к файлу основного сценария с разделителем \"/\" (например, scripts/main.celx).", targetSelect: 'submission-type', targetSelectValue: ['script'] },
@@ -164,6 +171,19 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     if (submissionMode.value === 'create' && idInput.value !== '' && !/^[0-9A-F]{1,8}$/.test(idInput.value)) {
       CelestiaCloudKitManager.page.showErrorText(messages.idPrefixError);
       idInput.focus();
+      return;
+    }
+    const versionBounds = {};
+    for (const element of submissionElements) {
+      if (!['min_version', 'max_version'].includes(element.key) || !element.enabled) continue;
+      const input = document.getElementById(element.elementName);
+      if (input.value === 'none') continue;
+      versionBounds[element.key] = BigInt(input.value);
+    }
+    if (versionBounds.min_version !== undefined && versionBounds.max_version !== undefined &&
+        versionBounds.max_version < versionBounds.min_version) {
+      CelestiaCloudKitManager.page.showErrorText(messages.versionRangeError);
+      document.getElementById('submission-max-version').focus();
       return;
     }
     let zip = new JSZip();

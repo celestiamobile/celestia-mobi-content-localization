@@ -70,6 +70,11 @@ CelestiaCloudKitManager.loadCategories = function() {
 
 CelestiaCloudKitManager.onDataFetched = function(categories) {
   const messages = {
+    "minVersion": "最小バージョン",
+    "maxVersion": "最大バージョン",
+    "versionHint": "任意。必要な Celestia のバージョンを選択してください。不明または変更しない場合は「なし」を選択してください。",
+    "noVersion": "なし",
+    "versionRangeError": "最大バージョンは最小バージョン以上である必要があります。",
     "idPrefixError": "ID の先頭 1-8 文字（0-9 と大文字の A-F）を入力するか、空欄にしてください。新規作成時は完全なアドオン ID を入力しないでください。",
     "idLabel": "アドオン ID",
     "changeRichDescription": "リッチ説明を変更",
@@ -99,6 +104,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     { key: 'remove_dependencies', display: '依存関係の要件を削除', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "依存関係の要件を削除する場合は、このチェックボックスをオンにしてください", updateHint: "依存関係の要件を削除する場合は、このチェックボックスをオンにしてください", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
     { key: 'dependencies', display: '依存関係', elementName: 'submission-dependencies', type: 'short-text-list', hint: "任意。このアドオンが依存するアドオンの ID", updateHint: "このアドオンが依存するアドオンの ID。 変更した項目だけでなく、置き換えるリスト全体を入力してください。", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
     { key: 'rank', display: '表示優先度', elementName: 'submission-rank', type: 'int', hint: "任意。通常のアドオンでは空欄にしてください。優先度は 0 として扱われます。表示順を指定することがどうしても必要な場合にのみ入力してください。優先度が高いアドオンほどカテゴリ内で先に表示されます", updateHint: "表示順の変更が必要な場合のみ新しい優先度を指定してください。0 で通常の優先度に戻ります。値が高いほど先に表示されます。" },
+    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
+    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
     { key: 'description', display: '説明', elementName: 'submission-description', type: 'long-text', hint: "必須。 アドオンの説明をプレーンテキストで入力", updateHint: "アドオンの説明をプレーンテキストで入力" },
     { key: 'demo_object_name', display: 'デモ用オブジェクト名', elementName: 'submission-demo-object-name', type: 'short-text', hint: "任意。「移動」で使用するオブジェクトのパス。指定する場合は、このアドオンの ssc/stc/dsc ファイルで定義されているオブジェクト、またはその祖先オブジェクトと一致し、パス形式にする必要があります（例：Sol/Earth/Moon）", updateHint: "「移動」で使用するオブジェクトのパス。指定する場合は、このアドオンの ssc/stc/dsc ファイルで定義されているオブジェクト、またはその祖先オブジェクトと一致し、パス形式にする必要があります（例：Sol/Earth/Moon）", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
     { key: 'main_script_name', display: 'メインスクリプト名', elementName: 'submission-main-script-name', type: 'short-text', hint: "任意。メインスクリプトファイルへの相対パス。区切り文字には「/」を使用してください（例：scripts/main.celx）。", updateHint: "メインスクリプトファイルへの相対パス。区切り文字には「/」を使用してください（例：scripts/main.celx）。", targetSelect: 'submission-type', targetSelectValue: ['script'] },
@@ -164,6 +171,19 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     if (submissionMode.value === 'create' && idInput.value !== '' && !/^[0-9A-F]{1,8}$/.test(idInput.value)) {
       CelestiaCloudKitManager.page.showErrorText(messages.idPrefixError);
       idInput.focus();
+      return;
+    }
+    const versionBounds = {};
+    for (const element of submissionElements) {
+      if (!['min_version', 'max_version'].includes(element.key) || !element.enabled) continue;
+      const input = document.getElementById(element.elementName);
+      if (input.value === 'none') continue;
+      versionBounds[element.key] = BigInt(input.value);
+    }
+    if (versionBounds.min_version !== undefined && versionBounds.max_version !== undefined &&
+        versionBounds.max_version < versionBounds.min_version) {
+      CelestiaCloudKitManager.page.showErrorText(messages.versionRangeError);
+      document.getElementById('submission-max-version').focus();
       return;
     }
     let zip = new JSZip();

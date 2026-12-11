@@ -70,6 +70,11 @@ CelestiaCloudKitManager.loadCategories = function() {
 
 CelestiaCloudKitManager.onDataFetched = function(categories) {
   const messages = {
+    "minVersion": "Versão mínima",
+    "maxVersion": "Versão máxima",
+    "versionHint": "Opcional. Selecione uma versão exigida do Celestia ou Nenhuma se for desconhecida ou não houver alteração.",
+    "noVersion": "Nenhuma",
+    "versionRangeError": "A versão máxima deve ser maior ou igual à versão mínima.",
     "idPrefixError": "Informe um prefixo de ID com 1 a 8 caracteres (0-9 e A-F maiúsculas) ou deixe em branco. Não informe um ID completo ao criar um complemento.",
     "idLabel": "ID do complemento",
     "changeRichDescription": "Alterar descrição rica",
@@ -99,6 +104,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     { key: 'remove_dependencies', display: 'Remover requisitos de dependências', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "Marque esta caixa para remover os requisitos de dependências", updateHint: "Marque esta caixa para remover os requisitos de dependências", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
     { key: 'dependencies', display: 'Dependências', elementName: 'submission-dependencies', type: 'short-text-list', hint: "Opcional. IDs dos complementos dos quais este complemento depende", updateHint: "IDs dos complementos dos quais este complemento depende. Informe a lista de substituição completa, não apenas as entradas alteradas.", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
     { key: 'rank', display: 'Prioridade de ordenação', elementName: 'submission-rank', type: 'int', hint: "Opcional. Deixe em branco para complementos comuns; eles terão prioridade 0. Informe uma prioridade somente quando uma ordem de exibição personalizada for absolutamente necessária. Complementos com prioridades maiores aparecem primeiro em uma categoria", updateHint: "Defina uma nova prioridade apenas se uma ordem personalizada for necessária. Use 0 para restaurar a prioridade normal. Valores maiores aparecem primeiro." },
+    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
+    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
     { key: 'description', display: 'Descrição', elementName: 'submission-description', type: 'long-text', hint: "Obrigatório. Descrição do complemento em texto simples", updateHint: "Descrição do complemento em texto simples" },
     { key: 'demo_object_name', display: 'Nome do objeto de demonstração', elementName: 'submission-demo-object-name', type: 'short-text', hint: "Opcional. Caminho do objeto para “Ir para”. Se informado, deve corresponder a um objeto ou a um ancestral dos objetos definidos nos arquivos ssc/stc/dsc deste complemento e estar no formato de caminho (por exemplo, Sol/Earth/Moon)", updateHint: "Caminho do objeto para “Ir para”. Se informado, deve corresponder a um objeto ou a um ancestral dos objetos definidos nos arquivos ssc/stc/dsc deste complemento e estar no formato de caminho (por exemplo, Sol/Earth/Moon)", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
     { key: 'main_script_name', display: 'Nome do script principal', elementName: 'submission-main-script-name', type: 'short-text', hint: "Opcional. Caminho relativo do arquivo do script principal, usando \"/\" como separador (por exemplo, scripts/main.celx).", updateHint: "Caminho relativo do arquivo do script principal, usando \"/\" como separador (por exemplo, scripts/main.celx).", targetSelect: 'submission-type', targetSelectValue: ['script'] },
@@ -164,6 +171,19 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     if (submissionMode.value === 'create' && idInput.value !== '' && !/^[0-9A-F]{1,8}$/.test(idInput.value)) {
       CelestiaCloudKitManager.page.showErrorText(messages.idPrefixError);
       idInput.focus();
+      return;
+    }
+    const versionBounds = {};
+    for (const element of submissionElements) {
+      if (!['min_version', 'max_version'].includes(element.key) || !element.enabled) continue;
+      const input = document.getElementById(element.elementName);
+      if (input.value === 'none') continue;
+      versionBounds[element.key] = BigInt(input.value);
+    }
+    if (versionBounds.min_version !== undefined && versionBounds.max_version !== undefined &&
+        versionBounds.max_version < versionBounds.min_version) {
+      CelestiaCloudKitManager.page.showErrorText(messages.versionRangeError);
+      document.getElementById('submission-max-version').focus();
       return;
     }
     let zip = new JSZip();

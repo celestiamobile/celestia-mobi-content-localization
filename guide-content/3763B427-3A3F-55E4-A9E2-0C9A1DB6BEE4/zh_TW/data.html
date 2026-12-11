@@ -70,6 +70,11 @@ CelestiaCloudKitManager.loadCategories = function() {
 
 CelestiaCloudKitManager.onDataFetched = function(categories) {
   const messages = {
+    "minVersion": "最低版本",
+    "maxVersion": "最高版本",
+    "versionHint": "選填。請選擇所需的 Celestia 版本。未知或不變更時請選擇「無」。",
+    "noVersion": "無",
+    "versionRangeError": "最高版本必須大於或等於最低版本。",
     "idPrefixError": "請輸入 1-8 個字元的 ID 前綴（僅限 0-9 和大寫 A-F），或留空。建立附加元件時請勿填寫完整 ID。",
     "idLabel": "附加元件 ID",
     "changeRichDescription": "修改豐富描述",
@@ -99,6 +104,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     { key: 'remove_dependencies', display: '移除相依性要求', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "勾選此項以移除相依性要求", updateHint: "勾選此項以移除相依性要求", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
     { key: 'dependencies', display: '相依項目', elementName: 'submission-dependencies', type: 'short-text-list', hint: "選填。此附加元件所相依的附加元件 ID", updateHint: "此附加元件所相依的附加元件 ID。 請輸入完整的替換清單，而不只是有變更的項目。", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
     { key: 'rank', display: '排序優先順序', elementName: 'submission-rank', type: 'int', hint: "選填。一般附加元件請留空，將以優先順序 0 處理。只有在確實需要自訂顯示順序時才指定優先順序。同一分類中，優先順序較高的附加元件會優先顯示", updateHint: "僅在需要自訂順序時設定新的排序優先順序。填寫 0 可恢復一般優先順序。數值越高越靠前顯示。" },
+    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
+    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
     { key: 'description', display: '描述', elementName: 'submission-description', type: 'long-text', hint: "必填。 附加元件的純文字描述", updateHint: "附加元件的純文字描述" },
     { key: 'demo_object_name', display: '示範物件名稱', elementName: 'submission-demo-object-name', type: 'short-text', hint: "選填。用於「前往」的物件路徑。如果填寫，必須對應此附加元件的 ssc/stc/dsc 檔案中定義的某個物件或其上層物件，並使用路徑格式（例如 Sol/Earth/Moon）", updateHint: "用於「前往」的物件路徑。如果填寫，必須對應此附加元件的 ssc/stc/dsc 檔案中定義的某個物件或其上層物件，並使用路徑格式（例如 Sol/Earth/Moon）", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
     { key: 'main_script_name', display: '主要指令碼名稱', elementName: 'submission-main-script-name', type: 'short-text', hint: "選填。主要指令碼檔案的相對路徑，使用「/」作為分隔符（例如 scripts/main.celx）。", updateHint: "主要指令碼檔案的相對路徑，使用「/」作為分隔符（例如 scripts/main.celx）。", targetSelect: 'submission-type', targetSelectValue: ['script'] },
@@ -164,6 +171,19 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     if (submissionMode.value === 'create' && idInput.value !== '' && !/^[0-9A-F]{1,8}$/.test(idInput.value)) {
       CelestiaCloudKitManager.page.showErrorText(messages.idPrefixError);
       idInput.focus();
+      return;
+    }
+    const versionBounds = {};
+    for (const element of submissionElements) {
+      if (!['min_version', 'max_version'].includes(element.key) || !element.enabled) continue;
+      const input = document.getElementById(element.elementName);
+      if (input.value === 'none') continue;
+      versionBounds[element.key] = BigInt(input.value);
+    }
+    if (versionBounds.min_version !== undefined && versionBounds.max_version !== undefined &&
+        versionBounds.max_version < versionBounds.min_version) {
+      CelestiaCloudKitManager.page.showErrorText(messages.versionRangeError);
+      document.getElementById('submission-max-version').focus();
       return;
     }
     let zip = new JSZip();

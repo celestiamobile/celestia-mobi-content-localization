@@ -121,6 +121,80 @@ for (const locale of fs.readdirSync(pageDirectory)) {
   if (!fs.existsSync(page)) continue;
   const render = () => renderPage(fs.readFileSync(page, 'utf8'));
 
+  test(`${locale}: version dropdowns omit None and export selected bounds`, async () => {
+    const { get, mode, submit, archives } = render();
+    mode('create');
+    for (const bound of ['min', 'max']) {
+      const field = get(`submission-${bound}-version`);
+      assert.equal(field.tagName, 'select');
+      assert.equal(field.value, 'none');
+      assert.deepEqual(field.options.map(option => option.value), ['none', '261200']);
+      assert.equal(field.options[1].innerText, '26.12.0');
+      assert.notEqual(field.required, true);
+      if (locale === 'en') {
+        assert.doesNotMatch(get(`submission-${bound}-version-label`).children[0].innerText, /Optional/);
+        assert.match(get(`submission-${bound}-version-hint`).innerText, /^Optional\./);
+      }
+      assert.ok(get(`submission-${bound}-version-hint`).innerText.length > 0);
+    }
+    await submit();
+    assert.deepEqual(archives[0], {});
+    get('submission-min-version').value = '261200';
+    await submit();
+    assert.deepEqual(archives[1], { 'min_version.txt': '261200' });
+    get('submission-max-version').value = '261200';
+    await submit();
+    assert.deepEqual(archives[2], { 'min_version.txt': '261200', 'max_version.txt': '261200' });
+    get('submission-min-version').value = 'none';
+    await submit();
+    assert.deepEqual(archives[3], { 'max_version.txt': '261200' });
+  });
+
+  test(`${locale}: version updates require opt-in and removal omits both bounds`, async () => {
+    const { get, mode, toggle, submit, archives } = render();
+    mode('update');
+    get('submission-id-requirement').value = addonID;
+    for (const bound of ['min', 'max']) {
+      assert.equal(get(`submission-${bound}-version-fields`).disabled, true);
+      get(`submission-${bound}-version`).value = '261200';
+    }
+    await submit();
+    assert.deepEqual(archives[0], { 'id_requirement.txt': addonID });
+    toggle('submission-min-version-change');
+    await submit();
+    assert.deepEqual(archives[1], { 'id_requirement.txt': addonID, 'min_version.txt': '261200' });
+    toggle('submission-max-version-change');
+    get('submission-min-version').value = 'none';
+    await submit();
+    assert.deepEqual(archives[2], { 'id_requirement.txt': addonID, 'max_version.txt': '261200' });
+    get('submission-min-version').value = '261200';
+    mode('remove');
+    await submit();
+    assert.deepEqual(archives[3], { 'category.txt': 'remove', 'id_requirement.txt': addonID });
+  });
+
+  test(`${locale}: version range validation compares enabled bounds before ZIP generation`, async () => {
+    const { get, mode, toggle, submit, archives } = render();
+    mode('update');
+    get('submission-id-requirement').value = addonID;
+    const min = get('submission-min-version');
+    const max = get('submission-max-version');
+    // Simulate adding a later supported version to the dropdown.
+    min.appendChild(Object.assign(new TestElement('option'), { value: '261201' }));
+    min.value = '261201';
+    max.value = '261200';
+    toggle('submission-min-version-change');
+    toggle('submission-max-version-change');
+    await submit();
+    assert.equal(archives.length, 0);
+    assert.equal(get('error-information-text').style.display, 'block');
+    assert.ok(get('error-information-text').innerText.length > 0);
+    assert.equal(max.focused, true);
+    toggle('submission-max-version-change', false);
+    await submit();
+    assert.deepEqual(archives[0], { 'id_requirement.txt': addonID, 'min_version.txt': '261201' });
+  });
+
   test(`${locale}: submission type is the first step`, async () => {
     const { get, submit, archives } = render();
     assert.ok(get('addon-submission-form').children[0].children.includes(get('submission-mode')));
