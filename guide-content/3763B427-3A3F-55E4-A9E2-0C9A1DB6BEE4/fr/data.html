@@ -72,7 +72,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
   const messages = {
     "minVersion": "Version minimale",
     "maxVersion": "Version maximale",
-    "versionHint": "Facultatif. Choisissez une version requise de Celestia ou Aucune si elle est inconnue ou inchangée.",
+    "versionHint": "Facultatif. Choisissez une version requise de Celestia ou Aucune pour ne pas imposer de version.",
+    "versionUpdateHint": "Facultatif. Si Modifier est activé, Aucune supprime cette exigence de version. Laissez Modifier désactivé pour conserver l’exigence actuelle.",
     "noVersion": "Aucune",
     "versionRangeError": "La version maximale doit être supérieure ou égale à la version minimale.",
     "idPrefixError": "Saisissez un préfixe de 1 à 8 caractères (0-9 et A-F en majuscules) ou laissez vide. Ne saisissez pas un identifiant complet pour créer une extension.",
@@ -104,8 +105,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     { key: 'remove_dependencies', display: 'Supprimer les exigences de dépendances', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "Cochez cette case pour supprimer les exigences de dépendances", updateHint: "Cochez cette case pour supprimer les exigences de dépendances", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
     { key: 'dependencies', display: 'Dépendances', elementName: 'submission-dependencies', type: 'short-text-list', hint: "Facultatif. Identifiants des extensions dont dépend cette extension", updateHint: "Identifiants des extensions dont dépend cette extension. Saisissez la liste de remplacement complète, pas seulement les entrées modifiées.", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
     { key: 'rank', display: 'Priorité de classement', elementName: 'submission-rank', type: 'int', hint: "Facultatif. Laissez ce champ vide pour les extensions ordinaires ; elles auront une priorité de 0. N’indiquez une priorité que si un ordre d’affichage personnalisé est absolument nécessaire. Les extensions de priorité supérieure apparaissent en premier dans une catégorie", updateHint: "Indiquez une nouvelle priorité uniquement si un ordre personnalisé est nécessaire. Utilisez 0 pour rétablir la priorité normale. Les valeurs élevées apparaissent en premier." },
-    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
-    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
+    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionUpdateHint },
+    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionUpdateHint },
     { key: 'description', display: 'Description', elementName: 'submission-description', type: 'long-text', hint: "Obligatoire. Description de l’extension en texte brut", updateHint: "Description de l’extension en texte brut" },
     { key: 'demo_object_name', display: 'Nom de l’objet de démonstration', elementName: 'submission-demo-object-name', type: 'short-text', hint: "Facultatif. Chemin de l’objet pour « Aller à ». S’il est fourni, il doit correspondre à un objet ou à un ancêtre des objets définis dans les fichiers ssc/stc/dsc de cette extension et être au format d’un chemin (par exemple Sol/Earth/Moon)", updateHint: "Chemin de l’objet pour « Aller à ». S’il est fourni, il doit correspondre à un objet ou à un ancêtre des objets définis dans les fichiers ssc/stc/dsc de cette extension et être au format d’un chemin (par exemple Sol/Earth/Moon)", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
     { key: 'main_script_name', display: 'Nom du script principal', elementName: 'submission-main-script-name', type: 'short-text', hint: "Facultatif. Chemin relatif du fichier du script principal, avec \"/\" comme séparateur (par exemple scripts/main.celx).", updateHint: "Chemin relatif du fichier du script principal, avec \"/\" comme séparateur (par exemple scripts/main.celx).", targetSelect: 'submission-type', targetSelectValue: ['script'] },
@@ -216,7 +217,10 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
         var input = document.getElementById(element.elementName);
         if (input.selectedIndex >= 0) {
           const value = input.options[input.selectedIndex].value;
-          if (value.length != 0 && value != 'none') {
+          if (submissionMode.value === 'update' && value === 'none' &&
+              ['min_version', 'max_version'].includes(element.key)) {
+            zip.file(`remove_${element.key}.txt`, 'remove');
+          } else if (value.length != 0 && value != 'none') {
             var fullFilename = filename;
             if (element.fileExtension)
               fullFilename = `${filename}.${element.fileExtension}`;

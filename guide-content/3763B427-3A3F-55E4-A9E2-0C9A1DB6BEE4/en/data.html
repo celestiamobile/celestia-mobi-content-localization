@@ -72,7 +72,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
   const messages = {
     "minVersion": "Minimum Version",
     "maxVersion": "Maximum Version",
-    "versionHint": "Optional. Select a Celestia version requirement, or None if unknown or unchanged.",
+    "versionHint": "Optional. Select a Celestia version requirement, or None for no requirement.",
+    "versionUpdateHint": "Optional. With Change enabled, None removes this version requirement. Leave Change off to keep the current requirement.",
     "noVersion": "None",
     "versionRangeError": "Maximum version must be greater than or equal to minimum version.",
     "idPrefixError": "Enter an ID prefix of 1-8 characters (0-9 and uppercase A-F), or leave blank. Do not enter a full add-on ID when creating an add-on.",
@@ -104,8 +105,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     { key: 'remove_dependencies', display: 'Remove Dependency Requirements', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "Tick this checkbox if you want to remove the dependency requirements", updateHint: "Tick this checkbox if you want to remove the dependency requirements", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
     { key: 'dependencies', display: 'Dependencies', elementName: 'submission-dependencies', type: 'short-text-list', hint: "Optional. IDs of add-ons that this add-on depends on", updateHint: "IDs of add-ons that this add-on depends on. Enter the complete replacement list, not just the entries that changed.", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
     { key: 'rank', display: 'Rank', elementName: 'submission-rank', type: 'int', hint: "Optional. Leave blank for regular add-ons; they will be treated as having rank 0. Only specify a rank when a custom display order is absolutely necessary. Add-ons with higher ranks are shown first in a category", updateHint: "Set a new display rank only when a custom order is necessary. Use 0 to restore the regular rank. Higher ranks appear first." },
-    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
-    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
+    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionUpdateHint },
+    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionUpdateHint },
     { key: 'description', display: 'Description', elementName: 'submission-description', type: 'long-text', hint: "Required. Plain text description of the add-on", updateHint: "Plain text description of the add-on" },
     { key: 'demo_object_name', display: 'Demo Object Name', elementName: 'submission-demo-object-name', type: 'short-text', hint: "Optional. Path of the object for Go to. If provided, it must match one of the objects or ancestor of objects defined in ssc/stc/dsc files in this add-on and should be in the format of path (e.g. Sol/Earth/Moon)", updateHint: "Path of the object for Go to. If provided, it must match one of the objects or ancestor of objects defined in ssc/stc/dsc files in this add-on and should be in the format of path (e.g. Sol/Earth/Moon)", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
     { key: 'main_script_name', display: 'Main Script Name', elementName: 'submission-main-script-name', type: 'short-text', hint: "Optional. Relative path to the main script file, using \"/\" as the separator (e.g. scripts/main.celx).", updateHint: "Relative path to the main script file, using \"/\" as the separator (e.g. scripts/main.celx).", targetSelect: 'submission-type', targetSelectValue: ['script'] },
@@ -216,7 +217,10 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
         var input = document.getElementById(element.elementName);
         if (input.selectedIndex >= 0) {
           const value = input.options[input.selectedIndex].value;
-          if (value.length != 0 && value != 'none') {
+          if (submissionMode.value === 'update' && value === 'none' &&
+              ['min_version', 'max_version'].includes(element.key)) {
+            zip.file(`remove_${element.key}.txt`, 'remove');
+          } else if (value.length != 0 && value != 'none') {
             var fullFilename = filename;
             if (element.fileExtension)
               fullFilename = `${filename}.${element.fileExtension}`;

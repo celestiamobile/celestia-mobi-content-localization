@@ -72,7 +72,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
   const messages = {
     "minVersion": "Versione minima",
     "maxVersion": "Versione massima",
-    "versionHint": "Facoltativo. Seleziona una versione richiesta di Celestia o Nessuna se sconosciuta o invariata.",
+    "versionHint": "Facoltativo. Seleziona una versione richiesta di Celestia o Nessuna per non richiedere una versione.",
+    "versionUpdateHint": "Facoltativo. Con Modifica attivato, Nessuna rimuove questo requisito di versione. Lascia Modifica disattivato per mantenere il requisito attuale.",
     "noVersion": "Nessuna",
     "versionRangeError": "La versione massima deve essere maggiore o uguale alla versione minima.",
     "idPrefixError": "Inserisci un prefisso ID di 1-8 caratteri (0-9 e A-F maiuscole) o lascia vuoto. Non inserire un ID completo per creare un componente.",
@@ -104,8 +105,8 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     { key: 'remove_dependencies', display: 'Rimuovi i requisiti di dipendenza', elementName: 'submission-remove-dependencies', type: 'checkbox', hint: "Seleziona questa casella per rimuovere i requisiti di dipendenza", updateHint: "Seleziona questa casella per rimuovere i requisiti di dipendenza", fileContentProvider: function(checked) { if (checked) return 'remove'; else return null; } },
     { key: 'dependencies', display: 'Dipendenze', elementName: 'submission-dependencies', type: 'short-text-list', hint: "Facoltativo. ID dei componenti aggiuntivi da cui dipende questo componente aggiuntivo", updateHint: "ID dei componenti aggiuntivi da cui dipende questo componente aggiuntivo. Inserisci l’intera lista sostitutiva, non solo le voci modificate.", targetCheckBox: ['submission-remove-dependencies'], targetCheckBoxValue: [false] },
     { key: 'rank', display: 'Priorità di ordinamento', elementName: 'submission-rank', type: 'int', hint: "Facoltativo. Lascia vuoto per i componenti aggiuntivi normali; avranno priorità 0. Specifica una priorità solo quando è assolutamente necessario un ordine di visualizzazione personalizzato. I componenti aggiuntivi con priorità maggiore vengono mostrati per primi in una categoria", updateHint: "Imposta una nuova priorità solo se serve un ordine personalizzato. Usa 0 per ripristinare la priorità normale. I valori più alti appaiono per primi." },
-    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
-    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionHint },
+    { key: 'min_version', display: messages.minVersion, elementName: 'submission-min-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionUpdateHint },
+    { key: 'max_version', display: messages.maxVersion, elementName: 'submission-max-version', type: 'text-select', values: [{ name: messages.noVersion, id: 'none' }, { name: '26.12.0', id: '261200' }], hint: messages.versionHint, updateHint: messages.versionUpdateHint },
     { key: 'description', display: 'Descrizione', elementName: 'submission-description', type: 'long-text', hint: "Obbligatorio. Descrizione del componente aggiuntivo in testo semplice", updateHint: "Descrizione del componente aggiuntivo in testo semplice" },
     { key: 'demo_object_name', display: 'Nome dell’oggetto di dimostrazione', elementName: 'submission-demo-object-name', type: 'short-text', hint: "Facoltativo. Percorso dell’oggetto per «Vai a». Se indicato, deve corrispondere a un oggetto o a un antenato degli oggetti definiti nei file ssc/stc/dsc di questo componente aggiuntivo e avere il formato di un percorso (ad es. Sol/Earth/Moon)", updateHint: "Percorso dell’oggetto per «Vai a». Se indicato, deve corrispondere a un oggetto o a un antenato degli oggetti definiti nei file ssc/stc/dsc di questo componente aggiuntivo e avere il formato di un percorso (ad es. Sol/Earth/Moon)", targetSelect: 'submission-type', targetSelectValue: ['addon'] },
     { key: 'main_script_name', display: 'Nome dello script principale', elementName: 'submission-main-script-name', type: 'short-text', hint: "Facoltativo. Percorso relativo del file dello script principale, usando \"/\" come separatore (ad esempio scripts/main.celx).", updateHint: "Percorso relativo del file dello script principale, usando \"/\" come separatore (ad esempio scripts/main.celx).", targetSelect: 'submission-type', targetSelectValue: ['script'] },
@@ -216,7 +217,10 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
         var input = document.getElementById(element.elementName);
         if (input.selectedIndex >= 0) {
           const value = input.options[input.selectedIndex].value;
-          if (value.length != 0 && value != 'none') {
+          if (submissionMode.value === 'update' && value === 'none' &&
+              ['min_version', 'max_version'].includes(element.key)) {
+            zip.file(`remove_${element.key}.txt`, 'remove');
+          } else if (value.length != 0 && value != 'none') {
             var fullFilename = filename;
             if (element.fileExtension)
               fullFilename = `${filename}.${element.fileExtension}`;

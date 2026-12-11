@@ -166,11 +166,33 @@ for (const locale of fs.readdirSync(pageDirectory)) {
     toggle('submission-max-version-change');
     get('submission-min-version').value = 'none';
     await submit();
-    assert.deepEqual(archives[2], { 'id_requirement.txt': addonID, 'max_version.txt': '261200' });
+    assert.deepEqual(archives[2], {
+      'id_requirement.txt': addonID, 'remove_min_version.txt': 'remove', 'max_version.txt': '261200',
+    });
     get('submission-min-version').value = '261200';
     mode('remove');
     await submit();
     assert.deepEqual(archives[3], { 'category.txt': 'remove', 'id_requirement.txt': addonID });
+  });
+
+  test(`${locale}: opting into None removes either or both version requirements`, async () => {
+    const { get, mode, toggle, submit, archives } = render();
+    mode('update');
+    get('submission-id-requirement').value = addonID;
+    toggle('submission-min-version-change');
+    if (locale === 'en') {
+      assert.match(get('submission-min-version-hint').innerText, /None removes/);
+    }
+    await submit();
+    assert.deepEqual(archives[0], { 'id_requirement.txt': addonID, 'remove_min_version.txt': 'remove' });
+    toggle('submission-max-version-change');
+    await submit();
+    assert.deepEqual(archives[1], {
+      'id_requirement.txt': addonID, 'remove_min_version.txt': 'remove', 'remove_max_version.txt': 'remove',
+    });
+    toggle('submission-min-version-change', false);
+    await submit();
+    assert.deepEqual(archives[2], { 'id_requirement.txt': addonID, 'remove_max_version.txt': 'remove' });
   });
 
   test(`${locale}: version range validation compares enabled bounds before ZIP generation`, async () => {
