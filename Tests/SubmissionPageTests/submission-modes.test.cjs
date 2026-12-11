@@ -133,7 +133,8 @@ for (const locale of fs.readdirSync(pageDirectory)) {
       assert.notEqual(field.required, true);
       if (locale === 'en') {
         assert.doesNotMatch(get(`submission-${bound}-version-label`).children[0].innerText, /Optional/);
-        assert.match(get(`submission-${bound}-version-hint`).innerText, /^Optional\./);
+        assert.doesNotMatch(get(`submission-${bound}-version-hint`).innerText, /Optional|unchanged/);
+        assert.match(get(`submission-${bound}-version-hint`).innerText, /None if it is unknown or no specific Celestia version is required/);
       }
       assert.ok(get(`submission-${bound}-version-hint`).innerText.length > 0);
     }
@@ -183,6 +184,7 @@ for (const locale of fs.readdirSync(pageDirectory)) {
     if (locale === 'en') {
       assert.match(get('submission-min-version-hint').innerText, /None removes/);
       assert.doesNotMatch(get('submission-min-version-hint').innerText, /Optional/);
+      assert.match(get('submission-min-version-hint').innerText, /None if it is unknown or no specific Celestia version is required/);
     }
     await submit();
     assert.deepEqual(archives[0], { 'id_requirement.txt': addonID, 'remove_min_version.txt': 'remove' });
