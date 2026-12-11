@@ -182,6 +182,7 @@ for (const locale of fs.readdirSync(pageDirectory)) {
     toggle('submission-min-version-change');
     if (locale === 'en') {
       assert.match(get('submission-min-version-hint').innerText, /None removes/);
+      assert.doesNotMatch(get('submission-min-version-hint').innerText, /Optional/);
     }
     await submit();
     assert.deepEqual(archives[0], { 'id_requirement.txt': addonID, 'remove_min_version.txt': 'remove' });
