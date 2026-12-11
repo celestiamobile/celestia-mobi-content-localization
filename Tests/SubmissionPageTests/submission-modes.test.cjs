@@ -183,7 +183,7 @@ for (const locale of fs.readdirSync(pageDirectory)) {
     toggle('submission-min-version-change');
     if (locale === 'en') {
       assert.match(get('submission-min-version-hint').innerText, /None removes/);
-      assert.doesNotMatch(get('submission-min-version-hint').innerText, /Optional/);
+      assert.doesNotMatch(get('submission-min-version-hint').innerText, /Optional|Change/);
       assert.match(get('submission-min-version-hint').innerText, /None if it is unknown or no specific Celestia version is required/);
     }
     await submit();
