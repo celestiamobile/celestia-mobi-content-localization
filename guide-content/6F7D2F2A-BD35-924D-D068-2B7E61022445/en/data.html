@@ -59,10 +59,11 @@
 <div class="preface feedback feedback-info">
     <strong>Quick start:</strong> a <code>.celx</code> script runs as a Lua coroutine. Time-blocking is done with <code>wait(seconds)</code>; the script can call any of the methods below to manipulate the scene. The top-level objects available at script start are <code>celestia</code> (the simulation), and accessors that fetch others like <code>celestia:getobserver()</code> for the camera.
   </div>
-  <p class="lead">API reference checked against <a href="https://github.com/celestiamobile/Celestia/commit/4d8d724930b59e10eae9b2ba93266540f193fe17" target="_blank" rel="noopener"><code>4d8d724</code></a> (<code>origin/main</code>, 2026-11-22), including changes since the previously documented <a href="https://github.com/CelestiaProject/Celestia/commit/8b23eb6f0d324d6d01eb3ba0374558eb982f210c" target="_blank" rel="noopener"><code>8b23eb6</code></a>. Later development-branch APIs are not included.</p>
+  <p class="lead">API reference checked against <a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">Celestia 26.12.0</a> (commit <a href="https://github.com/celestiamobile/Celestia/commit/6a4cc5a9c3c0bb5418af57564201125a9976202a" target="_blank" rel="noopener"><code>6a4cc5a</code></a>, 2026-12-07), including changes since the previously documented <a href="https://github.com/celestiamobile/Celestia/commit/4d8d724930b59e10eae9b2ba93266540f193fe17" target="_blank" rel="noopener"><code>4d8d724</code></a> (26.11.0). Starting with 26.12.0, new methods and changes identify their first containing release tag from <code>celestiamobile/Celestia</code>, rather than an introducing commit. Older provenance is retained. APIs added after this tag are not included.</p>
   <nav class="toc content-card" aria-label="API sections">
-    <a class="button-outline" href="#celestia">celestia<small>146</small></a>
-    <a class="button-outline" href="#observer">observer<small>41</small></a>
+    <a class="button-outline" href="#globals">globals<small>1</small></a>
+    <a class="button-outline" href="#celestia">celestia<small>155</small></a>
+    <a class="button-outline" href="#observer">observer<small>44</small></a>
     <a class="button-outline" href="#object">object<small>40</small></a>
     <a class="button-outline" href="#position">position<small>12</small></a>
     <a class="button-outline" href="#rotation">rotation<small>10</small></a>
@@ -73,10 +74,21 @@
     <a class="button-outline" href="#font">font<small>9</small></a>
     <a class="button-outline" href="#image">image<small>3</small></a>
     <a class="button-outline" href="#texture">texture<small>4</small></a>
+    <a class="button-outline" href="#video">video<small>10</small></a>
     <a class="button-outline" href="#celscript">celscript<small>2</small></a>
-    <a class="button-outline" href="#gl">gl<small>20</small></a>
+    <a class="button-outline" href="#gl">gl<small>23</small></a>
   </nav>
-  <h2 id="celestia">celestia <span class="badge">146 methods</span></h2>
+  <h2 id="globals">globals <span class="badge">1 function</span></h2>
+  <p>Global capability queries, called without the <code>celestia:</code> prefix.</p>
+    <div class="method content-card">
+      <div class="sig"><span class="name">celestia_api_version()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Return the front-end API compatibility integer compiled into the engine. This is not a release-version string; the unmodified 26.12.0 source defines it as <code>0</code>. Use <code>celestia:version()</code> for the application version.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">integer</span> <span class="pdesc">Compiled API compatibility version.</span></li>
+    </ul>
+    </div>
+  <h2 id="celestia">celestia <span class="badge">155 methods</span></h2>
   <p>Top-level scripting object — find/select objects, configure rendering, manage time, audio, and event handlers.</p>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">addimageoverlay(<i>1…10 args</i>)</span><span class="since"><a href="https://github.com/CelestiaProject/Celestia/commit/0cf8ebe0dadd23027c84003e35d4206b47a6e6f5" target="_blank" rel="noopener" title="Introduced in commit 0cf8ebe0dadd23027c84003e35d4206b47a6e6f5">since <code>0cf8ebe</code></a></span></div>
@@ -124,6 +136,17 @@
     <div class="returns-label">returns</div>
     <ul class="params returns">
     <li><span class="ppos">ret 1</span> <span class="ptype">string | nil</span> <span class="pdesc">The resolved directory path bound to the domain, or <code>nil</code> if binding failed or NLS is disabled.</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">cancelhttprequest(id)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Cancel a pending request owned by this script or hook VM. Cancellation suppresses its response callback. An invalid ID type or a nonpositive/noninteger ID raises a Lua error.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">id</span> <span class="ptype">integer</span> <span class="pdesc">Positive request ID returned by <code>httprequest()</code>.</span></li>
+    </ul>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">boolean</span> <span class="pdesc">True if a pending request was canceled; false if the ID is no longer pending in this VM.</span></li>
     </ul>
     </div>
     <div class="method content-card">
@@ -197,6 +220,50 @@
     <li><span class="ppos">arg 2</span> <span class="pname">duration</span> <span class="ptype">number</span> <span class="punit">seconds</span> <span class="pdef">default: 1.5</span> <span class="pdesc">Time the message stays visible. Default 1.5.</span></li>
     </ul>
 
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">formatangle(degrees)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Format an angle using the HUD's localized angular notation. Out-of-range or nonfinite input raises a Lua error.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">degrees</span> <span class="ptype">number</span> <span class="punit">degrees</span> <span class="pdesc">Angle from 0 through 360, inclusive.</span></li>
+    </ul>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">string</span> <span class="pdesc">Formatted angle.</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">formatdate([tdb])</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Format a date using the HUD's date format and local/UTC setting. A date outside the simulation's supported range, or unavailable simulation time when omitted, raises a Lua error.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">tdb</span> <span class="ptype">number</span> <span class="punit">Julian date (TDB)</span> <span class="pdef">default: current simulation time</span></li>
+    </ul>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">string</span> <span class="pdesc">Formatted date and time.</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">formatdistance(km)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Format a finite distance using the HUD's number formatting and effective measurement system. Nonfinite input raises a Lua error.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">km</span> <span class="ptype">number</span> <span class="punit">kilometers</span></li>
+    </ul>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">string</span> <span class="pdesc">Distance with an automatically selected unit.</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">formatspeed(km_per_second)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Format speed using the HUD's number formatting and effective measurement system. Negative, nonfinite, or float32-overflowing input raises a Lua error.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">km_per_second</span> <span class="ptype">number</span> <span class="punit">km/s</span> <span class="pdesc">Nonnegative finite speed representable as float32.</span></li>
+    </ul>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">string</span> <span class="pdesc">Speed with an automatically selected unit.</span></li>
+    </ul>
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">fromjulianday(…)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
@@ -623,6 +690,14 @@
     </ul>
     </div>
     <div class="method content-card">
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">getwarpcursor()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Report whether the active front-end cursor handler warps the pointer during camera drags. Returns false if no cursor handler is installed.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">boolean</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">getwindowdimension()</span><span class="since"><a href="https://github.com/CelestiaProject/Celestia/commit/e60ddf6f6df3601b99386462a7648513e8199db6" target="_blank" rel="noopener" title="Introduced in commit e60ddf6f6df3601b99386462a7648513e8199db6">since <code>e60ddf6</code></a></span></div>
       <div class="desc">Window dimensions `(width, height)`.</div>
 
@@ -682,6 +757,19 @@
     </ul>
     </div>
     <div class="method content-card">
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">httprequest(options, callback)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Start an asynchronous HTTP(S) request using the front end's transport. Requires granted <code>requestsystemaccess()</code> permission and a script or hook coroutine. Invalid options, missing permission/transport, or more than eight pending requests in this VM raise a Lua error rather than returning an ID. Requests do not keep a finished script alive: keep its coroutine running with <code>wait()</code> until completion. Cleanup/cancellation suppresses pending callbacks; paused scripts defer delivery.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">options</span> <span class="ptype">table</span> <span class="pdesc">Only these keys are accepted: required <code>url</code> (absolute HTTP(S) string); <code>method</code> (HTTP token, default <code>"GET"</code>); <code>headers</code> (string-name to string-value map, default empty); <code>body</code> (string, default empty); <code>timeout</code> (0.001–15 seconds, default 15); <code>saveTo</code> (optional absolute UTF-8 destination file path). URL, method, and body total at most 1 MiB; request headers total at most 64 KiB. <code>Content-Length</code> and <code>Transfer-Encoding</code> are transport-managed and cannot be supplied.</span></li>
+    <li><span class="ppos">arg 2</span> <span class="pname">callback</span> <span class="ptype">function</span> <span class="pdesc">Called as <code>callback(response)</code> on the scripting thread, not a network thread. It must not yield or call <code>wait()</code>. The response has <code>status</code> (HTTP code), <code>headers</code> (ordered array of <code>{name=..., value=...}</code> pairs, preserving exposed duplicates), and <code>body</code> (binary-safe string). HTTP 4xx/5xx are ordinary responses, not transport errors. Transport/timeout/limit failures have <code>status=0</code> and <code>error</code>. Callback errors are logged.</span></li>
+    </ul>
+      <div class="desc">In-memory responses are limited to 1 MiB; exposed response headers to 256 entries / 64 KiB; redirects to five. With <code>saveTo</code>, successful 2xx downloads are staged and atomically published before delivery, and the response has <code>path</code> and <code>bytes</code> instead of <code>body</code>. File downloads are limited to 64 MiB; non-2xx bodies are discarded in file mode. Existing destinations are not replaced on cancellation or failed downloads. Front ends must provide support for the requested operation.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">integer</span> <span class="pdesc">Positive request ID, scoped to this VM; pass it to <code>cancelhttprequest()</code>.</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">language()</span><span class="since"><a href="https://github.com/CelestiaProject/Celestia/commit/dbf2b11ca131ecfe019cffdfa45cf35a6d8dc124" target="_blank" rel="noopener" title="Introduced in commit dbf2b11ca131ecfe019cffdfa45cf35a6d8dc124">since <code>dbf2b11</code></a></span></div>
       <div class="desc">Active gettext language code (`zh_CN`, `de`, `ja`, …) or `en` when no translation is loaded. Mirrors the value of `_("LANGUAGE")` in the C++ source.</div>
 
@@ -703,7 +791,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">loadtexture(<i>1…3 args</i>)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Load a texture from disk, returning a `texture` object. Optional address mode (`"wrap"`/`"edgeclamp"`/`"borderclamp"`) and mipmap mode (`"default"`/`"none"`).</div>
+      <div class="desc">Load a texture from disk, returning a <code>texture</code> object. Optional address mode (<code>"wrap"</code>/<code>"edgeclamp"</code>/<code>"borderclamp"</code>) and mipmap mode (<code>"default"</code>/<code>"none"</code>). <strong>Changed in <a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">26.12.0</a>:</strong> textures are loaded without sRGB decoding for correct colors in the Lua HUD/overlay pass.</div>
     <ul class="params">
     <li><span class="ppos">arg 1</span> <span class="pname">path</span> <span class="ptype">string</span> <span class="pdesc">File path.</span></li>
     <li><span class="ppos">arg 2</span> <span class="pname">address_mode</span> <span class="ptype">string</span> <span class="psince"><a href="https://github.com/CelestiaProject/Celestia/commit/65c4afd8c45e7338cd311871c2faea1b48637fff" target="_blank" rel="noopener" title="Argument added in commit 65c4afd8c45e7338cd311871c2faea1b48637fff">since <code>65c4afd</code></a></span> <span class="pdesc">&quot;wrap&quot;, &quot;edgeclamp&quot;, or &quot;borderclamp&quot;. Default &quot;edgeclamp&quot;.</span></li>
@@ -712,6 +800,17 @@
     <div class="returns-label">returns</div>
     <ul class="params returns">
     <li><span class="ppos">ret 1</span> <span class="ptype">texture | nil</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">loadvideo(path)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Load a drawable video handle without adding a screen overlay. Requires an FFmpeg-enabled build; the method is absent otherwise. Use <code>video:bind()</code> inside a <code>renderoverlay</code> callback and draw textured geometry yourself. This is separate from the ID-based <code>addvideooverlay()</code> API.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">path</span> <span class="ptype">string</span> <span class="pdesc">Nonempty video filename without embedded NULs. Relative paths resolve against the calling script's directory.</span></li>
+    </ul>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">video | nil</span> <span class="pdesc">Drawable handle, or nil if the video could not be opened.</span></li>
     </ul>
     </div>
     <div class="method content-card">
@@ -896,7 +995,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">registereventhandler(…, …)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Register a Lua function as an event handler. Pass <code>nil</code> as the handler to clear.</div>
+      <div class="desc">Register a Lua function as an event handler. Pass <code>nil</code> as the handler to clear. <strong>Changed in <a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">26.12.0</a>:</strong> input is offered to concurrent scripts newest-first until consumed. Tick handlers still run while scripts are paused, with <code>dt=0</code>. Canceled mouse releases add <code>cancelled=true</code> to the mouse event table. Event callbacks have their own execution deadline and must not yield.</div>
     <ul class="params">
     <li><span class="ppos">arg 1</span> <span class="pname">event</span> <span class="ptype">string</span> <span class="pdesc">Event name (e.g. <code>"key"</code>, <code>"tick"</code>, <code>"mousedown"</code>, <code>"mouseup"</code>).</span></li>
     <li><span class="ppos">arg 2</span> <span class="pname">handler</span> <span class="ptype">function | nil</span> <span class="pdesc">Callback function, or <code>nil</code> to remove the handler.</span></li>
@@ -927,7 +1026,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">requestkeyboard(…)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Request or release keyboard input routing to the script. When <code>true</code>, keystrokes are passed to the script's <code>charEntered</code> callback instead of being handled by Celestia; a <code>charEntered</code> global must exist or an error is raised. When <code>false</code>, normal keyboard handling is restored.</div>
+      <div class="desc">Request or release keyboard input routing to the script. When <code>true</code>, a <code>charEntered</code> global function must exist or an error is raised. <strong>Changed in <a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">26.12.0</a>:</strong> capture belongs to each script/hook, is released on cancellation or destruction, and releasing this capture does not release another script's. Input is offered newest-first to capturing scripts until consumed. Returning false from <code>charEntered</code> allows further handling.</div>
     <ul class="params">
     <li><span class="ppos">arg 1</span> <span class="pname">enable</span> <span class="ptype">boolean</span> <span class="pdesc"><code>true</code> to route keys to the script, <code>false</code> to release.</span></li>
     </ul>
@@ -962,10 +1061,12 @@
     </ul>
     </div>
     <div class="method content-card">
-      <div class="sig"><span class="scope">celestia</span>:<span class="name">runscript(…)</span><span class="since" title="Available in Celestia 1.6.1 or later">since 1.6.1</span></div>
-      <div class="desc">Run an external script file.</div>
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">runscript(scriptfile[, mode[, i18n]])</span><span class="since" title="Available in Celestia 1.6.1 or later">since 1.6.1</span></div>
+      <div class="desc">Run an external script file relative to the calling script's directory. Returns no values. <strong>Changed in <a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">26.12.0</a>:</strong> supports cooperative concurrent execution and explicit locale-file selection. Each script has its own Lua state; scripts share the simulation but not Lua globals. Newly launched scripts start on a subsequent frame. A canceled script cannot launch another script.</div>
     <ul class="params">
     <li><span class="ppos">arg 1</span> <span class="pname">scriptfile</span> <span class="ptype">string</span></li>
+    <li><span class="ppos">arg 2</span> <span class="pname">mode</span> <span class="ptype">string</span> <span class="pdef">default: "default"</span> <span class="psince"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span> <span class="pdesc"><code>"concurrent"</code> keeps current scripts running; <code>"replace"</code> cancels current scripts, including the caller; <code>"default"</code> follows the host's configured script run mode (initially replace). Other strings raise a Lua error.</span></li>
+    <li><span class="ppos">arg 3</span> <span class="pname">i18n</span> <span class="ptype">boolean</span> <span class="pdef">default: true</span> <span class="psince"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span> <span class="pdesc">Use the localized script variant when available. False runs the exact requested file.</span></li>
     </ul>
 
     </div>
@@ -1169,7 +1270,10 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">setluahook(…)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Internal: install Lua hook callbacks.</div>
+      <div class="desc">Install a table of Lua hook callbacks for this VM, or pass <code>nil</code> to disable it. Callbacks receive the hook table as their first argument (<code>self</code>). <strong>Changed in <a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">26.12.0</a>:</strong> the host can configure multiple hook scripts via a <code>LuaHook</code> path array, each with a separate VM. Input is offered in reverse load order until consumed; tick/render callbacks broadcast in load order, while resize stops at the first handler returning true. Replacing/disabling this VM's table cancels its active touches and switches its advertised touch regions.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">hook</span> <span class="ptype">table | nil</span> <span class="pdesc">Callbacks include <code>renderoverlay(self)</code>, <code>tick(self, dt)</code>, and <code>resize(self, width, height)</code>. Since 26.12.0: <code>touchdown(self, x, y, id)</code>, <code>touchmove(self, x, y, id)</code>, and <code>touchup(self, x, y, id[, cancelled])</code>. A truthy touchdown result captures that touch ID for this VM; subsequent moves/releases go only to its owner. Cancellation supplies a final true argument. Touch callbacks require front-end touch forwarding; coordinates remain in the front end's screen coordinate system, not region-local coordinates. Callbacks must not yield and have a fresh execution deadline.</span></li>
+    </ul>
 
 
     </div>
@@ -1295,9 +1399,9 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">settimeslice(…)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Internal: set max time slice for the running script before forcing yield.</div>
+      <div class="desc">Set the current execution deadline to the given number of seconds from now; <code>0</code> selects 0.1 seconds. Expiration raises a script error, not a cooperative yield. <strong>Changed in <a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">26.12.0</a>:</strong> deadlines are scoped to each resume/callback rather than leaking into later calls. Event/hook callbacks have a fresh one-second default budget; nested calls inherit an earlier active deadline. Use <code>wait()</code> in the script coroutine to yield cooperatively.</div>
     <ul class="params">
-    <li><span class="ppos">arg 1</span> <span class="pname">timeslice</span> <span class="ptype">number</span> <span class="punit">seconds</span> <span class="pdesc">Per-tick CPU budget for the script.</span></li>
+    <li><span class="ppos">arg 1</span> <span class="pname">timeslice</span> <span class="ptype">number</span> <span class="punit">seconds</span> <span class="pdesc">Time until the current call's deadline, checked by Lua's instruction hook.</span></li>
     </ul>
 
     </div>
@@ -1308,6 +1412,15 @@
     <li><span class="ppos">arg 1</span> <span class="pname">saturation</span> <span class="ptype">number</span> <span class="punit">0.0–1.0</span></li>
     </ul>
 
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">celestia</span>:<span class="name">settouchregions(regions[, hook])</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Advertise touch-hit regions for a Lua hook to supporting front ends. Returns no values. Associate regions with the current hook table, or an explicitly supplied table; regions for an inactive table take effect when that table is installed with <code>setluahook()</code>. This does not install callbacks or transform coordinates delivered to them. Clearing regions does not by itself cancel an already captured touch.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">regions</span> <span class="ptype">table | nil</span> <span class="pdesc">Contiguous array of <code>{x, y, width, height}</code> rectangles in the front end's touch/screen units, or nil to clear. Width and height must be positive and all coordinates finite. Invalid entries are skipped; iteration stops at the first missing array entry. Invalid argument types raise a Lua error.</span></li>
+    <li><span class="ppos">arg 2</span> <span class="pname">hook</span> <span class="ptype">table</span> <span class="pdesc">Optional hook table to associate with these regions; defaults to the current table. If there is no current or explicit hook table, no regions are activated.</span></li>
+    </ul>
+      <div class="desc">A region's fifth element, or its <code>transform</code> field if the fifth element is nil, may map its local rectangle into screen coordinates. Supported forms: affine <code>{a, b, c, d, tx, ty}</code> (or named fields), with <code>screenX=a*x+c*y+tx</code> and <code>screenY=b*x+d*y+ty</code>; row-major projective <code>{m11, m12, m13, m21, m22, m23, m31, m32, m33}</code> (or named fields); or a 16-element OpenGL column-major 4x4 matrix, using its z=0 plane. Missing coefficients default to identity values. Named coefficients override positional coefficients for affine/3x3 forms. Nonfinite, singular, or otherwise invalid transforms discard the region. Projective hit testing excludes points behind the projected plane and degenerate/back-facing mappings. Untransformed rectangles use float32 bounds; transformed rectangles retain double-precision local bounds.</div>
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">celestia</span>:<span class="name">seturl(<i>1…2 args</i>)</span><span class="since" title="Available in Celestia 1.6.1 or later">since 1.6.1</span></div>
@@ -1502,7 +1615,7 @@
     </ul>
     </div>
 
-  <h2 id="observer">observer <span class="badge">41 methods</span></h2>
+  <h2 id="observer">observer <span class="badge">44 methods</span></h2>
   <p>Camera operations — navigation, view manipulation, frame selection.</p>
     <div class="method content-card">
       <div class="sig"><span class="scope">observer</span>:<span class="name">cancelgoto()</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
@@ -1566,6 +1679,14 @@
     <li><span class="ppos">arg 1</span> <span class="pname">target</span> <span class="ptype">object</span></li>
     </ul>
 
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">observer</span>:<span class="name">getcurrentspeed()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Return the magnitude of the observer's current velocity, not its target speed setting.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">number</span> <span class="punit">km/s</span></li>
+    </ul>
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">observer</span>:<span class="name">getfov()</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
@@ -1646,6 +1767,22 @@
     <div class="returns-label">returns</div>
     <ul class="params returns">
     <li><span class="ppos">ret 1</span> <span class="ptype">object | nil</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">observer</span>:<span class="name">gettraveltimeremaining()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Return the observer's arrival time minus its real-time clock, clamped to at least zero. This is travel duration, not a difference in simulation Julian dates.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">number</span> <span class="punit">seconds</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">observer</span>:<span class="name">getzoom()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Return the observer's dimensionless zoom factor, not its field-of-view angle.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">number</span> <span class="punit">unitless</span></li>
     </ul>
     </div>
     <div class="method content-card">
@@ -1956,7 +2093,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">object</span>:<span class="name">getinfo()</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Return a Lua table of metadata (name, radius, oblateness, magnitude, etc.). For bodies, the albedo fields include <code>albedo</code>, <code>geomAlbedo</code>, <code>bondAlbedo</code>, and <code>sphAlbedo</code>; <code>sphAlbedo</code> replaced the former <code>reflectivity</code> field in <a href="https://github.com/CelestiaProject/Celestia/commit/5de360f418eed8747630a97a341c9317071d5280" target="_blank" rel="noopener">commit <code>5de360f</code></a>.</div>
+      <div class="desc">Return a Lua table of metadata (name, radius, oblateness, magnitude, etc.). For bodies, the albedo fields include <code>albedo</code>, <code>geomAlbedo</code>, <code>bondAlbedo</code>, and <code>sphAlbedo</code>; <code>sphAlbedo</code> replaced the former <code>reflectivity</code> field in <a href="https://github.com/CelestiaProject/Celestia/commit/5de360f418eed8747630a97a341c9317071d5280" target="_blank" rel="noopener">commit <code>5de360f</code></a>. <strong>Changed in <a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">26.12.0</a>:</strong> bodies also expose <code>isEllipsoid</code> (boolean) and <code>semiaxes</code> (vector in kilometers, SSC order: two equatorial axes, then the polar axis). Stars' <code>stellarClass</code> uses the same canonical formatting as <code>spectraltype()</code>.</div>
 
     <div class="returns-label">returns</div>
     <ul class="params returns">
@@ -2174,7 +2311,7 @@
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">object</span>:<span class="name">spectraltype()</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
-      <div class="desc">Return the spectral type string (stars).</div>
+      <div class="desc">Return the spectral type string (stars). <strong>Changed in <a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">26.12.0</a>:</strong> uses the revised stellar-class formatter rather than a fixed-size copied string. Values are canonical classifications, not the original catalog text: hot O/B/A subdwarfs use an <code>sd</code> prefix, cooler subdwarfs use luminosity class <code>VI</code>, and barycenters are <code>"Bary"</code>.</div>
 
     <div class="returns-label">returns</div>
     <ul class="params returns">
@@ -2920,6 +3057,74 @@
 
     </div>
 
+  <h2 id="video">video <span class="badge">10 methods</span></h2>
+  <p>Drawable FFmpeg video handles returned by <code>celestia:loadvideo()</code>. Playback uses the script's real-time clock, not simulation time. After <code>close()</code>, methods other than <code>bind()</code> and <code>close()</code> raise a Lua error. These methods are separate from the numeric video-overlay IDs.</p>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">bind()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Update and bind the current video-frame texture for drawing. Only valid inside a <code>renderoverlay</code> callback; otherwise raises a Lua error. The engine retains a successfully bound frame's player for the draw.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">boolean</span> <span class="pdesc">True if a frame was bound; false if no frame is available or the handle is closed. Do not draw using the video texture when false.</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">close()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Release this handle's player reference. Safe to repeat; returns no values. Previously bound frames can remain retained until the engine finishes their draw.</div>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">getheight()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Return the decoded video's height.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">integer</span> <span class="punit">pixels</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">getwidth()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Return the decoded video's width.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">integer</span> <span class="punit">pixels</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">isfinished()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Report whether playback has finished.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">boolean</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">ispaused()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Report whether playback is paused.</div>
+    <div class="returns-label">returns</div>
+    <ul class="params returns">
+    <li><span class="ppos">ret 1</span> <span class="ptype">boolean</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">pause()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Pause playback at the script's current real time. Returns no values.</div>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">play()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Resume paused playback. Returns no values.</div>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">seek(seconds)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Seek to a playback time, preserving the paused/running state. Returns no values. Negative/nonfinite input or a target outside the stream's supported timestamp range raises a Lua error.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">seconds</span> <span class="ptype">number</span> <span class="punit">seconds</span> <span class="pdesc">Nonnegative finite playback position.</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">video</span>:<span class="name">setloop(enabled)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Enable or disable looping. Requires an actual boolean; returns no values.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">enabled</span> <span class="ptype">boolean</span></li>
+    </ul>
+    </div>
   <h2 id="celscript">celscript <span class="badge">2 methods</span></h2>
   <p>Embedded cel-script objects, runnable from a celx script.</p>
     <div class="method content-card">
@@ -2938,7 +3143,7 @@
     </ul>
     </div>
 
-  <h2 id="gl">gl / glu <span class="badge">20 methods</span></h2>
+  <h2 id="gl">gl / glu <span class="badge">23 methods</span></h2>
   <p>Low-level OpenGL drawing primitives (subset; for overlay rendering). Most calls live on the global <code>gl</code> table; <code>LookAt</code> and <code>Ortho2D</code> are exposed on the <code>glu</code> table instead.</p>
     <div class="method content-card">
       <div class="sig"><span class="scope">gl</span>.<span class="name">Begin(...)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
@@ -3066,6 +3271,13 @@
 
     </div>
     <div class="method content-card">
+      <div class="sig"><span class="scope">gl</span>.<span class="name">MultMatrix(matrix)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Multiply the current matrix by a 4x4 OpenGL column-major matrix. Returns no values. Missing, nonnumeric, nonfinite, or float32-overflowing entries raise a Lua error.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">matrix</span> <span class="ptype">table</span> <span class="pdesc">Sixteen finite numbers at indices 1 through 16; translation is at indices 13, 14, and 15.</span></li>
+    </ul>
+    </div>
+    <div class="method content-card">
       <div class="sig"><span class="scope">gl</span>.<span class="name">PointSize(...)</span><span class="since"><a href="https://github.com/CelestiaProject/Celestia/commit/ee086396c002e74c81e2561ce98c75a868d93018" target="_blank" rel="noopener" title="Introduced in commit ee086396c002e74c81e2561ce98c75a868d93018">since <code>ee08639</code></a></span></div>
       <div class="desc">Set the rasterized size used by subsequent <code>GL_POINTS</code> draws.</div>
     <ul class="params">
@@ -3074,10 +3286,24 @@
 
     </div>
     <div class="method content-card">
+      <div class="sig"><span class="scope">gl</span>.<span class="name">PopClip()</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Restore the scissor state saved by the matching <code>gl.PushClip()</code>. Returns no values. An unmatched pop or a call outside <code>renderoverlay</code> raises a Lua error.</div>
+    </div>
+    <div class="method content-card">
       <div class="sig"><span class="scope">gl</span>.<span class="name">PopMatrix(...)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
       <div class="desc">Restore previous matrix.</div>
 
 
+    </div>
+    <div class="method content-card">
+      <div class="sig"><span class="scope">gl</span>.<span class="name">PushClip(x, y, width, height)</span><span class="since"><a href="https://github.com/celestiamobile/Celestia/releases/tag/26.12.0" target="_blank" rel="noopener">since 26.12.0</a></span></div>
+      <div class="desc">Push an intersecting scissor rectangle inside a <code>renderoverlay</code> callback. Coordinates are physical framebuffer pixels with a bottom-left origin, independent of the current transform matrix. Nested clips intersect the active scissor; nesting is limited to 64. Values are rounded to integers; dimensions must be nonnegative and rounded values must fit a signed GL integer. Invalid input or use outside the callback raises a Lua error. Returns no values. The callback's incoming scissor state is restored on exit, including errors and unbalanced pushes.</div>
+    <ul class="params">
+    <li><span class="ppos">arg 1</span> <span class="pname">x</span> <span class="ptype">number</span> <span class="punit">pixels</span></li>
+    <li><span class="ppos">arg 2</span> <span class="pname">y</span> <span class="ptype">number</span> <span class="punit">pixels</span></li>
+    <li><span class="ppos">arg 3</span> <span class="pname">width</span> <span class="ptype">number</span> <span class="punit">pixels</span></li>
+    <li><span class="ppos">arg 4</span> <span class="pname">height</span> <span class="ptype">number</span> <span class="punit">pixels</span></li>
+    </ul>
     </div>
     <div class="method content-card">
       <div class="sig"><span class="scope">gl</span>.<span class="name">PushMatrix(...)</span><span class="since" title="Available in Celestia 1.5.1 or later">since 1.5.1</span></div>
