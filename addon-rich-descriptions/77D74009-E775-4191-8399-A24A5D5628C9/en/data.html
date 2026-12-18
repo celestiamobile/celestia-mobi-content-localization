@@ -1,0 +1,86 @@
+<p>Follow sunlight through two atmospheres, across the slopes of Mars and Miranda, into Earth orbit and out beyond the Milky Way. Install the add-on and restart Celestia, then choose a view below.</p>
+<p></p><aside class="aside-container note"><p class="label">Note</p><p>Open this page in Celestia with time running. Each button runs a CELX script that changes the view, date and visibility settings and sets time to normal speed. Choose Earth or Titan to turn atmospheres back on after visiting Mars.</p></aside><p></p><p><img class="full-width-image" src="{0}"></p>
+<p></p><h3>Atmospheres</h3>
+<p>Compare Earth's thin blue horizon with the thicker haze around Titan. Multiple scattering carries light beyond the day side.</p>
+<p style="display:flex;flex-wrap:wrap;gap:8px"><button class="button-outline" onclick="renderingDemoView('earth')">Earth at twilight</button>
+<button class="button-outline" onclick="renderingDemoView('titan')">Titan's crescent</button></p>
+<h3>Terrain</h3>
+<p>The Mars views turn off atmospheres to show the caldera of Olympus Mons and the walls of Valles Marineris. On Miranda, look for shadows cast by ridges in the ice.</p>
+<p style="display:flex;flex-wrap:wrap;gap:8px"><button class="button-outline" onclick="renderingDemoView('olympus')">Olympus Mons</button>
+<button class="button-outline" onclick="renderingDemoView('valles')">Valles Marineris</button>
+<button class="button-outline" onclick="renderingDemoView('miranda')">Miranda's ridges</button></p>
+<h3>Animated glTF</h3>
+<p>Watch the Global Precipitation Measurement spacecraft's antenna rotate. The motion comes from an animation embedded in the glTF model. The orbit is illustrative.</p>
+<p><button class="button-outline" onclick="renderingDemoView('gpm')">Watch the GPM antenna</button></p>
+<h3>The Milky Way</h3>
+<p>Enable volumetric galaxies in Celestia, then look down on the disk from 110,000 light-years away. If the arms look faint, increase exposure. Orbit the galaxy to see dust obscure the central bulge.</p>
+<p><button class="button-outline" onclick="renderingDemoView('galaxy')">Above the Milky Way</button></p>
+<p id="rendering-demo-status" role="status"></p>
+<script>
+function renderingDemoView(key) {
+    const status = document.getElementById("rendering-demo-status");
+    if (typeof Celestia === "undefined" || typeof Celestia.runScript !== "function") {
+        status.textContent = "Open this add-on in Celestia to use the viewing buttons.";
+        return;
+    }
+    const views = {
+        earth:   ["Sol/Earth", 2461000, 32, [0, 0, 7050], [2700, 0, 5700]],
+        titan:   ["Sol/Saturn/Titan", 2461000, 46, [8100, 0, -2400], [0, 0, 0]],
+        olympus: ["Sol/Mars", 2461000.438889, 49, [-2291.977, 1005.700, 2390.052], [-2241.644, 1086.698, 2337.565]],
+        valles:  ["Sol/Mars", 2461000.820833, 40, [990.15, -658.291, 3238.635], [1137.177, -676.455, 3124.369]],
+        gpm:     ["Sol/Earth/GPM Demo", 2461000, 36, [0.005, 0.007, 0.013], [0, 0, 0]],
+        miranda: ["Sol/Uranus/Miranda", 2450107.979167, 54, [118.370288, 215.198284, -15.457371]],
+        galaxy:  ["Milky Way", 2461000, 46]
+    };
+    const [path, jd, fov, eye, aim] = views[key];
+    let script = `
+local obj = celestia:find("${path}")
+if obj:type() == "null" then
+    celestia:print("Install Rendering Demo and restart Celestia.")
+    return
+end
+local obs = celestia:getobserver()
+obs:cancelgoto()
+obs:track(nil)
+obs:setspeed(0)
+celestia:settimescale(1)
+celestia:settime(${jd})
+celestia:select(obj)
+obs:setfov(math.rad(${fov}))
+`;
+    if (key === "galaxy") {
+        script += `
+celestia:setrenderflags{galaxies=true}
+obs:setframe(celestia:newframe("universal"))
+local center = obj:getposition()
+local pole = celestia:newvector(-0.86765164, 0.49717253, 0.00040254)
+obs:setposition(center:addvector(pole * 110000000000))
+obs:lookat(center, celestia:newvector(0.49413812, 0.86226606, 0.11101770))
+`;
+    } else {
+        script += `
+celestia:setrenderflags{planets=true, moons=true, atmospheres=${path !== "Sol/Mars"}${key === "gpm" ? ", spacecraft=true" : ""}}
+local frame = obj:bodyfixedframe()
+obs:setframe(frame)
+local function point(x,y,z)
+    local km = 9460730.4725808
+    return frame:from(celestia:newposition(x/km, y/km, z/km))
+end
+obs:setposition(point(${eye.join(",")}))
+`;
+        if (key === "miranda") {
+            script += `
+obs:setorientation(frame:from(celestia:newrotation(0.70312710338, 0.31237755576, 0.60279452740, 0.21135585369)))
+`;
+        } else {
+            const up = key === "titan" || key === "gpm" ? [0, 1, 0] : aim;
+            script += `
+local up = point(0,0,0):vectorto(point(${up.join(",")})):normalize()
+obs:lookat(point(${aim.join(",")}), up)
+`;
+        }
+    }
+    Celestia.runScript("celx", script);
+    status.textContent = "Return to the simulation to see the view.";
+}
+</script><p></p>
