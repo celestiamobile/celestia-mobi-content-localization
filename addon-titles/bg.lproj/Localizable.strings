@@ -1507,7 +1507,7 @@
 // English: P/2019 LD₂ (ATLAS)
 "36987389-B91D-4A38-A78B-9DB9009EB0A5" = "P/2019 LD₂ (ATLAS)";
 
-// English: Saturn: Auroras
+// English: S/2009 S 1 and S/2009 S 2
 "36B69FAC-D4D5-47AC-B52D-D515F2E573B3" = "Сатурн: Полярно сияние";
 
 // English: Kaguya
@@ -3678,6 +3678,9 @@
 
 // English: Mars (1969-1972)
 "887D5981-1CB1-329A-A833-BA6ED65E419B" = "Марс (1969-1972)";
+
+// English: 21P/Giacobini-Zinner
+//"8888332A-C47B-46FB-AB1B-33E623A6DC16" = "21P/Giacobini-Zinner";
 
 // English: IRAS 12272-6240
 "88A0081B-3FFD-4EFA-B307-F143CCB393DD" = "IRAS 12272-6240";
