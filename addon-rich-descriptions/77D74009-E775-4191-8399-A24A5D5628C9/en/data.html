@@ -1,9 +1,9 @@
 <p>Follow sunlight through two atmospheres, across the slopes of Mars and Miranda, into Earth orbit and out beyond the Milky Way. Install the add-on and restart Celestia, then choose a view below.</p>
-<p></p><aside class="aside-container note"><p class="label">Note</p><p>These rendering features are experimental and may change in future releases. Open this page in Celestia. If the simulation is paused, resume it before choosing a view. Each button runs a CELX script that changes the view, date and visibility settings and sets time to normal speed. The Titan and Mars views turn off clouds. Choose Earth at twilight to restore atmospheres and re-enable clouds manually if desired.</p></aside><p></p><p><img class="full-width-image" src="{0}"></p>
-<p></p><p><strong>Exposure settings:</strong> Use <strong>Auto at +0 EV</strong> for Europe at night, the Emission Beacon, the total lunar eclipse and the Halo Demo Nebula. Use <strong>Auto at +4 EV</strong> for the Milky Way. The buttons do not change exposure. Allow a few seconds for the view to adjust.</p>
+<p></p><aside class="aside-container note"><p class="label">Note</p><p>These rendering features are experimental and may change in future releases. Open this page in Celestia. If the simulation is paused, resume it before choosing a view. Each button runs a CELX script that changes the view, date and visibility settings and sets time to normal speed. The Titan, Mars and moonlit sky views turn off clouds. The moonlit sky views also turn off night maps. Choose Europe at night to restore night maps and Earth at twilight to restore atmospheres. Re-enable clouds manually if desired.</p></aside><p></p><p><img class="full-width-image" src="{0}"></p>
+<p></p><p><strong>Exposure settings:</strong> Use <strong>Auto at +0 EV</strong> for Earth at twilight, the moonlit sky, Europe at night, the Emission Beacon, the total lunar eclipse and the Halo Demo Nebula. Use <strong>Auto at +4 EV</strong> for the Milky Way. The buttons do not change exposure. Allow a few seconds for the view to adjust.</p>
 <p>Expand an entry to see the new settings for that view. The add-on contains the full catalogs.</p>
 <h3>Atmospheres</h3>
-<p>Compare Earth's thin blue horizon with the thicker haze around Titan. Multiple scattering carries light beyond the day side.</p>
+<p>From 40 km above Earth, look for the orange band beneath the blue twilight sky. Compare it with the thicker haze around Titan. Multiple scattering carries light beyond the day side.</p>
 <p style="display:flex;flex-wrap:wrap;gap:8px"><button class="button-outline" onclick="renderingDemoView('earth')">Earth at twilight</button>
 <button class="button-outline" onclick="renderingDemoView('titan')">Titan's crescent</button></p>
 <details class="disclosure" style="margin-top:8px">
@@ -26,8 +26,16 @@ Atmosphere
     MieAbsorption [ 0.002323 0.011158 0.050999 ]
 }</code></pre>
 </details>
-<h3 style="margin-top:1.2em">City lights and emissive textures</h3>
-<p><strong>Auto, +0 EV.</strong> Earth's night map shows cities across Europe using NASA's 2016 Black Marble data. The fictional beacon's glowing bands stay lit even on its sunlit side.</p>
+<h3 style="margin-top:1.2em">A moonlit sky</h3>
+<p><strong>Auto, +0 EV.</strong> Look away from the nearly full Moon, across Earth's night horizon. Switch scattering on and watch the sky turn blue as the air scatters moonlight. With scattering off, more stars stand out.</p>
+<p style="display:flex;flex-wrap:wrap;gap:8px"><button class="button-outline" onclick="renderingDemoView('moonlightOff')">Scattering off</button>
+<button class="button-outline" onclick="renderingDemoView('moonlightOn')">Scattering on</button></p>
+<details class="disclosure" style="margin-top:8px">
+<summary>Moon (moon.ssc) and planetshine</summary>
+<p style="margin-top:12px">The scale calibrates the brightness of the Moon's surface. Celestia uses the Moon's albedo to calculate how much light reaches Earth. The buttons change only the <code>planetshinescattering</code> flag between views.</p>
+<pre style="overflow-x:auto;background:var(--surface-muted);padding:12px;border-radius:8px"><code>TextureCalibrationScale 14.618991</code></pre>
+</details>
+<h3 style="margin-top:1.2em">City lights and emissive textures</h3><p><strong>Auto, +0 EV.</strong> Earth's night map shows cities across Europe using NASA's 2016 Black Marble data. The fictional beacon's glowing bands stay lit even on its sunlit side.</p>
 <p style="display:flex;flex-wrap:wrap;gap:8px"><button class="button-outline" onclick="renderingDemoView('night')">Europe at night</button>
 <button class="button-outline" onclick="renderingDemoView('beacon')">Emission Beacon</button></p>
 <details class="disclosure" style="margin-top:8px">
@@ -135,8 +143,11 @@ function renderingDemoView(key) {
         status.textContent = "Open this add-on in Celestia to use the viewing buttons.";
         return;
     }
+    const moonlitSky = ["Sol/Earth", 2460393.75, 35, [3877.89, 0, 5066.371]];
     const views = {
-        earth:   ["Sol/Earth", 2461000, 36, [-2700, 0, 8400], [2700, 0, 5700]],
+        moonlightOff: moonlitSky,
+        moonlightOn: moonlitSky,
+        earth:   ["Sol/Earth", 2461000, 26, [-1443.767, 0, 6253.64], [-986.64, 0, 6306.53]],
         titan:   ["Sol/Saturn/Titan", 2461000, 46, [9720, 0, -2880], [0, 0, 0]],
         night:   ["Sol/Earth", 2461000.47, 52, [7368.3, 7024.6, -1566.2], [4250.1, 4659.5, -903.4]],
         beacon:  ["Sol/Earth/Emission Beacon", 2461000, 40, [0.029, 0.009, 0.020], [0, 0, 0]],
@@ -190,6 +201,7 @@ obs:lookat(center, celestia:newvector(0.49413812, 0.86226606, 0.11101770))
     } else {
         const mars = path === "Sol/Mars";
         const flags = [`atmospheres=${!mars}`];
+        if (views[key] === moonlitSky) flags.push("stars=true", "cloudmaps=false", "nightmaps=false", `planetshinescattering=${key === "moonlightOn"}`);
         if (mars || key === "titan") flags.push("cloudmaps=false");
         if (mars) flags.push("terrain=true", "terrainshadows=false");
         if (key === "miranda") flags.push("terrain=true", "terrainshadows=true");
@@ -206,7 +218,15 @@ local function point(x,y,z)
 end
 obs:setposition(point(${eye.join(",")}))
 `;
-        if (key === "miranda") {
+        if (views[key] === moonlitSky) {
+            script += `
+local eye = obs:getposition()
+local up = point(0,0,0):vectorto(eye):normalize()
+local moon = eye:vectorto(celestia:find("Sol/Earth/Moon"):getposition()):normalize()
+local away = (up * (moon * up) - moon):normalize()
+obs:lookat(eye:addvector(away + up * math.tan(math.rad(6))), up)
+`;
+        } else if (key === "miranda") {
             script += `
 obs:setorientation(frame:from(celestia:newrotation(0.70312710338, 0.31237755576, 0.60279452740, 0.21135585369)))
 `;
