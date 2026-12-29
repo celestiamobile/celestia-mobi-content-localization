@@ -9,9 +9,9 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v6
       with:
         token: ${{ secrets.GH_ACCESS_TOKEN }}
         fetch-depth: 0
@@ -22,7 +22,7 @@ jobs:
         CLOUDKIT_KEY_BASE64: ${{ secrets.CLOUDKIT_KEY_BASE64 }}
       run: |
         CLOUDKIT_KEY_PATH=$RUNNER_TEMP/key.pem
-        echo -n "$CLOUDKIT_KEY_BASE64" | base64 --decode --output $CLOUDKIT_KEY_PATH
+        echo -n "$CLOUDKIT_KEY_BASE64" | base64 --decode --output "$CLOUDKIT_KEY_PATH"
 
     - name: Build
       run: swift build -v
@@ -136,7 +136,10 @@ jobs:
     - name: Commit
       if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       run: |
-        if [[ `git status --porcelain` ]]; then
+        if [[ $(git status --porcelain) ]]; then
+          # Upload steps skip synchronization commits by author name.
+          git config user.name "runner"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git commit -m "Synchronize"
           git fetch origin
           git rebase origin/main
