@@ -1,6 +1,6 @@
-<p>Follow sunlight through two atmospheres, across the slopes of Mars and Miranda, into Earth orbit and out beyond the Milky Way. Install the add-on and restart Celestia, then choose a view below.</p>
-<p></p><aside class="aside-container note"><p class="label">Note</p><p>These rendering features are experimental and may change in future releases. Open this page in Celestia. If the simulation is paused, resume it before choosing a view. Each button runs a CELX script that changes the view, date and visibility settings and sets time to normal speed. The Titan, Mars and moonlit sky views turn off clouds. The moonlit sky views also turn off night maps. Choose Europe at night to restore night maps and Earth at twilight to restore atmospheres. Re-enable clouds manually if desired.</p></aside><p></p><p><img class="full-width-image" src="{0}"></p>
-<p></p><p><strong>Exposure settings:</strong> Use <strong>Auto at +0 EV</strong> for Earth at twilight, the moonlit sky, Europe at night, the Emission Beacon, the total lunar eclipse and the Halo Demo Nebula. Use <strong>Auto at +4 EV</strong> for the Milky Way. The buttons do not change exposure. Allow a few seconds for the view to adjust.</p>
+<p>Follow sunlight through two atmospheres, over the Golden Gate Bridge, across the slopes of Mars and Miranda, into Earth orbit and out beyond the Milky Way. Install the add-on and restart Celestia, then choose a view below.</p>
+<p></p><aside class="aside-container note"><p class="label">Note</p><p>These rendering features are experimental and may change in future releases. Open this page in Celestia. If the simulation is paused, resume it before choosing a view. Each button runs a CELX script that changes the view, date and visibility settings and sets time to normal speed. The Titan, Golden Gate, Mars and moonlit sky views turn off clouds. The moonlit sky views also turn off night maps. Choose Europe at night to restore night maps and Earth at twilight to restore atmospheres. Re-enable clouds manually if desired. The terrain-only comparison hides all terrain meshes. Choose Golden Gate Bridge to turn them back on.</p></aside><p></p><p><img class="full-width-image" src="{0}"></p>
+<p></p><p><strong>Exposure settings:</strong> Use <strong>Auto at +0 EV</strong> for the Golden Gate, Earth at twilight, the moonlit sky, Europe at night, the Emission Beacon, the total lunar eclipse and the Halo Demo Nebula. Use <strong>Auto at +4 EV</strong> for the Milky Way. The buttons do not change exposure. Allow a few seconds for the view to adjust.</p>
 <p>Expand an entry to see the new settings for that view. The add-on contains the full catalogs.</p>
 <h3>Atmospheres</h3>
 <p>From 40 km above Earth, look for the orange band beneath the blue twilight sky. Compare it with the thicker haze around Titan. Multiple scattering carries light beyond the day side.</p>
@@ -83,6 +83,55 @@ RefractionScaleHeight 8</code></pre>
     HeightMapMaxElevation 6.392
 }</code></pre>
 </details>
+<h3 style="margin-top:1.2em">Golden Gate Bridge, San Francisco</h3>
+<p><strong>Auto, +0 EV.</strong> Start with <strong>Terrain only</strong> and let the shoreline come into focus. Choose <strong>Golden Gate Bridge</strong> to add the bridge and its shadow without moving the camera. Then look <strong>Along the span</strong> toward the Marin Headlands.</p>
+<p style="display:flex;flex-wrap:wrap;gap:8px"><button class="button-outline" onclick="renderingDemoView('coast')">Terrain only</button>
+<button class="button-outline" onclick="renderingDemoView('bridge')">Golden Gate Bridge</button>
+<button class="button-outline" onclick="renderingDemoView('deck')">Along the span</button></p>
+<details class="disclosure" style="margin-top:8px">
+<summary>SurfaceRegion: the Golden Gate shoreline (golden-gate.ssc)</summary>
+<p style="margin-top:12px"><code>SurfaceRegion</code> adds local elevation and color tiles without replacing the rest of Earth's surface. The height map covers elevations from sea level to 357 meters. The color map combines USGS aerial imagery with a smooth water color so the photographed bridge does not appear beneath the model.</p>
+<pre style="overflow-x:auto;background:var(--surface-muted);padding:12px;border-radius:8px"><code>SurfaceRegion "Golden Gate" "Sol/Earth"
+{
+    HeightMap "golden-gate-dem.ctx"
+    HeightMapMinElevation 0
+    HeightMapMaxElevation 0.357
+    Texture "golden-gate-color.ctx"
+    GroundAlbedoMap "golden-gate-albedo.ctx"
+}</code></pre>
+<p>The included <code>GroundAlbedoMap</code> estimates how much sunlight nearby ground and water reflect onto the slopes. It uses linear RGB, not the sRGB values of the color map. It does not control sun glints on the water.</p>
+<p>Here is the virtual texture definition in <code>golden-gate-albedo.ctx</code>. Its tile is stored at <code>golden-gate-albedo/level11/tx_654_593.png</code> under <code>textures/medres</code>.</p>
+<pre style="overflow-x:auto;background:var(--surface-muted);padding:12px;border-radius:8px"><code>VirtualTexture
+{
+    ImageDirectory "golden-gate-albedo"
+    BaseSplit 0
+    TileSize 256
+    TileType "png"
+}</code></pre>
+</details>
+<details class="disclosure">
+<summary>TerrainMesh: the bridge (golden-gate.ssc)</summary>
+<p style="margin-top:12px"><code>LongLat</code> anchors the simplified bridge model to Earth. <code>MeshScale 0.001</code> converts its dimensions from meters to kilometers. <code>TerrainMesh true</code> lets you hide the bridge independently of the terrain.</p>
+<pre style="overflow-x:auto;background:var(--surface-muted);padding:12px;border-radius:8px"><code>"Golden Gate Bridge" "Sol/Earth"
+{
+    Class "SurfaceFeature"
+    Radius 1.4
+    Mesh "golden-gate.cmod"
+    MeshScale 0.001
+    NormalizeMesh false
+    TerrainMesh true
+    LongLat [ -122.478392601 37.819799423 0 ]
+    Orientation [ 150.920362181 -0.12726472106 -0.890445955741 0.436932135095 ]
+    BodyFrame { BodyFixed { Center "Sol/Earth" } }
+    FixedRotation { Inclination 0 AscendingNode 0 MeridianAngle 0 }
+}</code></pre>
+<p>The comparison uses these CELX settings. Set <code>terrainmesh</code> to <code>false</code> for the terrain-only view. This hides all terrain meshes, not just the bridge.</p>
+<pre style="overflow-x:auto;background:var(--surface-muted);padding:12px;border-radius:8px"><code>celestia:setrenderflags{
+    terrain=true,
+    terrainshadows=true,
+    terrainmesh=true
+}</code></pre>
+</details>
 <h3 style="margin-top:1.2em">Animated glTF</h3>
 <p>Watch the Global Precipitation Measurement spacecraft's antenna rotate. The motion comes from an animation embedded in the glTF model. The orbit is illustrative.</p>
 <p><button class="button-outline" onclick="renderingDemoView('gpm')">Watch the GPM antenna</button></p>
@@ -144,7 +193,11 @@ function renderingDemoView(key) {
         return;
     }
     const moonlitSky = ["Sol/Earth", 2460393.75, 35, [3877.89, 0, 5066.371]];
+    const gateView = ["Sol/Earth", 2461112.45, 42, [-2707.87593585,3898.53057765,4250.96187236], [-2705.53035739,3897.86418367,4250.36833992]];
     const views = {
+        coast: gateView,
+        bridge: gateView,
+        deck: ["Sol/Earth", 2461112.45, 42, [-2706.28061205,3897.28890286,4251.06279649], [-2705.70602418,3897.52303698,4250.64431115]],
         moonlightOff: moonlitSky,
         moonlightOn: moonlitSky,
         earth:   ["Sol/Earth", 2461000, 26, [-1443.767, 0, 6253.64], [-986.64, 0, 6306.53]],
@@ -162,7 +215,7 @@ function renderingDemoView(key) {
     const [path, jd, fov, eye, aim] = views[key];
     let script = `
 local obj = celestia:find("${path}")
-if obj:type() == "null" then
+if obj:type() == "null"${key === "deck" || views[key] === gateView ? ' or celestia:find("Sol/Earth/Golden Gate Bridge"):type() == "null"' : ""} then
     celestia:print("Install Rendering Demo and restart Celestia.")
     return
 end
@@ -203,6 +256,9 @@ obs:lookat(center, celestia:newvector(0.49413812, 0.86226606, 0.11101770))
         const flags = [`atmospheres=${!mars}`];
         if (views[key] === moonlitSky) flags.push("stars=true", "cloudmaps=false", "nightmaps=false", `planetshinescattering=${key === "moonlightOn"}`);
         if (mars || key === "titan") flags.push("cloudmaps=false");
+        if (key === "deck" || views[key] === gateView) {
+            flags.push("cloudmaps=false", "terrain=true", "terrainshadows=true", `terrainmesh=${key !== "coast"}`);
+        }
         if (mars) flags.push("terrain=true", "terrainshadows=false");
         if (key === "miranda") flags.push("terrain=true", "terrainshadows=true");
         if (key === "night") flags.push("nightmaps=true");
