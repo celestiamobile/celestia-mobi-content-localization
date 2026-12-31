@@ -61,7 +61,7 @@ class TestElement extends EventTarget {
 function renderPage(html) {
   const roots = [
     'addon-submission-form', 'addon-submit-button', 'addon-submission-status',
-    'addon-submission-progress', 'error-information-text',
+    'addon-submission-progress', 'error-information-text', 'github-sign-in-button-button',
   ].map(id => Object.assign(new TestElement('div'), { id }));
   function find(elements, id) {
     for (const element of elements) {
@@ -84,18 +84,33 @@ function renderPage(html) {
       archives.push(this.files);
     }
     file(name, contents) { this.files[name] = contents; }
-    generateAsync() { return new Promise(() => {}); }
+    async generateAsync() { return new Blob(); }
   }
-  const context = vm.createContext({ document, CelestiaCloudKitManager: {}, JSZip: TestZip });
+  const context = vm.createContext({
+    document, CelestiaCloudKitManager: {}, JSZip: TestZip, crypto: require('node:crypto').webcrypto,
+    prompt: () => 'Test', console: { error() {} },
+    fetch: async () => ({ ok: true, json: async () => ({ uploadUrl: 'upload', downloadUrl: 'download' }) }),
+    XMLHttpRequest: class {
+      upload = {};
+      open() {}
+      setRequestHeader() {}
+      send() { this.status = 201; this.onload(); }
+    },
+  });
   for (const [, source] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
     const script = new vm.Script(source);
-    if (source.includes('CelestiaCloudKitManager.page =')) script.runInContext(context);
+    if (source.includes('CelestiaCloudKitManager.page =') || source.includes('GitHubManager = {}')) {
+      script.runInContext(context);
+    }
   }
+  context.GitHubManager.accessToken = 'test';
+  context.GitHubManager.octokit = { createPullRequest: async () => ({ data: { number: 42 } }) };
   context.CelestiaCloudKitManager.onDataFetched([
     { name: 'None', id: '' }, { name: 'Test category', id: 'test-category' },
   ]);
   const get = id => document.getElementById(id);
   return {
+    context,
     get,
     archives,
     mode(value) {
@@ -120,6 +135,34 @@ for (const locale of fs.readdirSync(pageDirectory)) {
   const page = path.join(pageDirectory, locale, 'data.html');
   if (!fs.existsSync(page)) continue;
   const render = () => renderPage(fs.readFileSync(page, 'utf8'));
+
+  test(`${locale}: failed and cancelled PRs allow retry, success links to the PR`, async () => {
+    const { context, get, mode, submit } = render();
+    mode('create');
+    const button = get('addon-submit-button');
+    const status = get('addon-submission-status');
+    const error = get('error-information-text');
+    const client = context.GitHubManager.octokit;
+    const create = client.createPullRequest;
+    client.createPullRequest = async () => { throw new Error('GitHub rejected the request'); };
+    await submit();
+    assert.equal(error.innerText, 'GitHub rejected the request');
+    assert.equal(status.style.display, 'none');
+    assert.equal(button.disabled, false);
+    client.createPullRequest = async () => null;
+    await submit();
+    assert.equal(error.style.display, 'block');
+    assert.equal(button.disabled, false);
+    client.createPullRequest = create;
+    context.prompt = () => null;
+    await submit();
+    assert.equal(error.style.display, 'none');
+    assert.equal(button.disabled, false);
+    context.prompt = () => 'Test';
+    await submit();
+    assert.match(status.innerHTML, /celestia-addon-validator\/pull\/42"/);
+    assert.equal(button.disabled, true);
+  });
 
   test(`${locale}: version dropdowns omit None and export selected bounds`, async () => {
     const { get, mode, submit, archives } = render();

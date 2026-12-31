@@ -303,67 +303,66 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     CelestiaCloudKitManager.page.setStatusKind('info');
     submissionStatus.style.display = 'block';
     submissionStatus.innerText = 'Création du fichier ZIP...';
-    zip.generateAsync({ type: "blob" }).then(async function(content) {
+    try {
+      const content = await zip.generateAsync({ type: "blob" });
       function uuidv4() {
         return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
           (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
         );
       }
       const filename = `${uuidv4()}.txt`;
-      try {
-        submissionStatus.innerText = 'Demande de l’URL d’envoi...';
-        const token = GitHubManager.accessToken;
-        if (!token) {
-          throw new Error('Vous n’êtes pas connecté à GitHub');
-        }
-        const presignResponse = await fetch(`/api/2/helpers/submit-addon-get-upload-url?accessToken=${encodeURIComponent(token)}`);
-        if (!presignResponse.ok) {
-          throw new Error(`Impossible d’obtenir l’URL d’envoi : ${presignResponse.status}`);
-        }
-        const presignData = await presignResponse.json();
-        const uploadUrl = presignData.uploadUrl || (presignData.info && presignData.info.uploadUrl);
-        const downloadUrl = presignData.downloadUrl || (presignData.info && presignData.info.downloadUrl);
-        if (!uploadUrl || !downloadUrl) {
-          throw new Error('Réponse contenant l’URL d’envoi invalide');
-        }
-
-        submissionStatus.innerText = 'Envoi de l’extension...';
-        await new Promise(function(resolve, reject) {
-          const xhr = new XMLHttpRequest();
-          xhr.open('PUT', uploadUrl);
-          xhr.setRequestHeader('x-ms-blob-type', 'BlockBlob');
-          submissionProgress.style.display = 'block';
-          submissionProgress.value = 0;
-          xhr.upload.onprogress = function(event) {
-            if (event.lengthComputable) {
-              const percent = Math.round((event.loaded / event.total) * 100);
-              submissionProgress.value = percent;
-              submissionStatus.innerText = `Envoi de l’extension... ${percent}%`;
-            }
-          };
-          xhr.onload = function() {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              resolve();
-            } else {
-              reject(new Error(`Impossible d’envoyer l’extension : ${xhr.status}`));
-            }
-          };
-          xhr.onerror = function() {
-            reject(new Error('Impossible d’envoyer l’extension : erreur réseau'));
-          };
-          xhr.send(content);
-        });
-        submissionProgress.style.display = 'none';
-
-        submissionStatus.innerText = 'Création de la pull request...';
-        GitHubManager.submitByCreatePullRequest(filename, downloadUrl, submissionStatus);
-      } catch (e) {
-        submissionStatus.style.display = 'none';
-        submissionProgress.style.display = 'none';
-        submitButton.disabled = false;
-        CelestiaCloudKitManager.page.showError(e);
+      submissionStatus.innerText = 'Demande de l’URL d’envoi...';
+      const token = GitHubManager.accessToken;
+      if (!token) {
+        throw new Error('Vous n’êtes pas connecté à GitHub');
       }
-    });
+      const presignResponse = await fetch(`/api/2/helpers/submit-addon-get-upload-url?accessToken=${encodeURIComponent(token)}`);
+      if (!presignResponse.ok) {
+        throw new Error(`Impossible d’obtenir l’URL d’envoi : ${presignResponse.status}`);
+      }
+      const presignData = await presignResponse.json();
+      const uploadUrl = presignData.uploadUrl || (presignData.info && presignData.info.uploadUrl);
+      const downloadUrl = presignData.downloadUrl || (presignData.info && presignData.info.downloadUrl);
+      if (!uploadUrl || !downloadUrl) {
+        throw new Error('Réponse contenant l’URL d’envoi invalide');
+      }
+
+      submissionStatus.innerText = 'Envoi de l’extension...';
+      await new Promise(function(resolve, reject) {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', uploadUrl);
+        xhr.setRequestHeader('x-ms-blob-type', 'BlockBlob');
+        submissionProgress.style.display = 'block';
+        submissionProgress.value = 0;
+        xhr.upload.onprogress = function(event) {
+          if (event.lengthComputable) {
+            const percent = Math.round((event.loaded / event.total) * 100);
+            submissionProgress.value = percent;
+            submissionStatus.innerText = `Envoi de l’extension... ${percent}%`;
+          }
+        };
+        xhr.onload = function() {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            reject(new Error(`Impossible d’envoyer l’extension : ${xhr.status}`));
+          }
+        };
+        xhr.onerror = function() {
+          reject(new Error('Impossible d’envoyer l’extension : erreur réseau'));
+        };
+        xhr.send(content);
+      });
+      submissionProgress.style.display = 'none';
+
+      submissionStatus.innerText = 'Création de la pull request...';
+      submitButton.disabled = await GitHubManager.submitByCreatePullRequest(filename, downloadUrl, submissionStatus);
+    } catch (e) {
+      submissionStatus.style.display = 'none';
+      submissionProgress.style.display = 'none';
+      submitButton.disabled = false;
+      CelestiaCloudKitManager.page.showError(e);
+    }
   }
   submitButton.onclick = async function() {
     await uploadZip();
@@ -682,6 +681,19 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
         const octokit = new MyOctokit({
           auth: token,
         });
+        octokit.hook.wrap('request', async (request, options) => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 60000);
+          try {
+            options.request.signal = controller.signal;
+            return await request(options);
+          } catch (error) {
+            if (controller.signal.aborted) throw new Error('GitHub n’a pas répondu à temps. Vérifiez vos pull requests avant de réessayer.');
+            throw error;
+          } finally {
+            clearTimeout(timer);
+          }
+        });
         const submitButton = document.getElementById('addon-submit-button');
         submitButton.disabled = false;
         GitHubManager.octokit = octokit;
@@ -699,19 +711,19 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     if (prTitle == null || prTitle == "") {
       CelestiaCloudKitManager.page.setStatusKind('warning');
       submissionStatus.innerText = `Création de la pull request pour ${filename} annulée`;
-      return;
+      return false;
     }
     const prBody = prompt("Saisissez une description pour votre pull request", "...");
     if (prBody == null || prBody == "") {
       CelestiaCloudKitManager.page.setStatusKind('warning');
       submissionStatus.innerText = `Création de la pull request pour ${filename} annulée`;
-      return;
+      return false;
     }
     if (!GitHubManager.octokit) {
       CelestiaCloudKitManager.page.setStatusKind('error');
       console.error('Vous n’êtes pas connecté à GitHub');
       submissionStatus.innerText = 'Vous n’êtes pas connecté à GitHub';
-      return;
+      return false;
     }
     const path = `pending_zip_url/${filename}`;
     const pr = await GitHubManager.octokit.createPullRequest({
@@ -730,13 +742,13 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
             "wip",
         },
       ],
-    })
+    });
     if (pr && pr.data && pr.data.number) {
       CelestiaCloudKitManager.page.setStatusKind('success');
       submissionStatus.innerHTML = `Pull request créée : <a href="https://github.com/celestiamobile/celestia-addon-validator/pull/${pr.data.number}">consulter ici</a>`;
-    } else {
-      CelestiaCloudKitManager.page.showErrorText('Erreur lors de la création de la pull request')
+      return true;
     }
+    throw new Error('Erreur lors de la création de la pull request');
   };
 </script>
 <script>

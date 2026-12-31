@@ -303,67 +303,66 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     CelestiaCloudKitManager.page.setStatusKind('info');
     submissionStatus.style.display = 'block';
     submissionStatus.innerText = '正在產生 ZIP 檔案...';
-    zip.generateAsync({ type: "blob" }).then(async function(content) {
+    try {
+      const content = await zip.generateAsync({ type: "blob" });
       function uuidv4() {
         return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
           (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
         );
       }
       const filename = `${uuidv4()}.txt`;
-      try {
-        submissionStatus.innerText = '正在要求上傳 URL...';
-        const token = GitHubManager.accessToken;
-        if (!token) {
-          throw new Error('尚未登入 GitHub');
-        }
-        const presignResponse = await fetch(`/api/2/helpers/submit-addon-get-upload-url?accessToken=${encodeURIComponent(token)}`);
-        if (!presignResponse.ok) {
-          throw new Error(`無法取得上傳 URL：${presignResponse.status}`);
-        }
-        const presignData = await presignResponse.json();
-        const uploadUrl = presignData.uploadUrl || (presignData.info && presignData.info.uploadUrl);
-        const downloadUrl = presignData.downloadUrl || (presignData.info && presignData.info.downloadUrl);
-        if (!uploadUrl || !downloadUrl) {
-          throw new Error('上傳 URL 回應格式無效');
-        }
-
-        submissionStatus.innerText = '正在上傳附加元件...';
-        await new Promise(function(resolve, reject) {
-          const xhr = new XMLHttpRequest();
-          xhr.open('PUT', uploadUrl);
-          xhr.setRequestHeader('x-ms-blob-type', 'BlockBlob');
-          submissionProgress.style.display = 'block';
-          submissionProgress.value = 0;
-          xhr.upload.onprogress = function(event) {
-            if (event.lengthComputable) {
-              const percent = Math.round((event.loaded / event.total) * 100);
-              submissionProgress.value = percent;
-              submissionStatus.innerText = `正在上傳附加元件... ${percent}%`;
-            }
-          };
-          xhr.onload = function() {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              resolve();
-            } else {
-              reject(new Error(`無法上傳附加元件：${xhr.status}`));
-            }
-          };
-          xhr.onerror = function() {
-            reject(new Error('無法上傳附加元件：網路錯誤'));
-          };
-          xhr.send(content);
-        });
-        submissionProgress.style.display = 'none';
-
-        submissionStatus.innerText = '正在建立提取要求...';
-        GitHubManager.submitByCreatePullRequest(filename, downloadUrl, submissionStatus);
-      } catch (e) {
-        submissionStatus.style.display = 'none';
-        submissionProgress.style.display = 'none';
-        submitButton.disabled = false;
-        CelestiaCloudKitManager.page.showError(e);
+      submissionStatus.innerText = '正在要求上傳 URL...';
+      const token = GitHubManager.accessToken;
+      if (!token) {
+        throw new Error('尚未登入 GitHub');
       }
-    });
+      const presignResponse = await fetch(`/api/2/helpers/submit-addon-get-upload-url?accessToken=${encodeURIComponent(token)}`);
+      if (!presignResponse.ok) {
+        throw new Error(`無法取得上傳 URL：${presignResponse.status}`);
+      }
+      const presignData = await presignResponse.json();
+      const uploadUrl = presignData.uploadUrl || (presignData.info && presignData.info.uploadUrl);
+      const downloadUrl = presignData.downloadUrl || (presignData.info && presignData.info.downloadUrl);
+      if (!uploadUrl || !downloadUrl) {
+        throw new Error('上傳 URL 回應格式無效');
+      }
+
+      submissionStatus.innerText = '正在上傳附加元件...';
+      await new Promise(function(resolve, reject) {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', uploadUrl);
+        xhr.setRequestHeader('x-ms-blob-type', 'BlockBlob');
+        submissionProgress.style.display = 'block';
+        submissionProgress.value = 0;
+        xhr.upload.onprogress = function(event) {
+          if (event.lengthComputable) {
+            const percent = Math.round((event.loaded / event.total) * 100);
+            submissionProgress.value = percent;
+            submissionStatus.innerText = `正在上傳附加元件... ${percent}%`;
+          }
+        };
+        xhr.onload = function() {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            reject(new Error(`無法上傳附加元件：${xhr.status}`));
+          }
+        };
+        xhr.onerror = function() {
+          reject(new Error('無法上傳附加元件：網路錯誤'));
+        };
+        xhr.send(content);
+      });
+      submissionProgress.style.display = 'none';
+
+      submissionStatus.innerText = '正在建立提取要求...';
+      submitButton.disabled = await GitHubManager.submitByCreatePullRequest(filename, downloadUrl, submissionStatus);
+    } catch (e) {
+      submissionStatus.style.display = 'none';
+      submissionProgress.style.display = 'none';
+      submitButton.disabled = false;
+      CelestiaCloudKitManager.page.showError(e);
+    }
   }
   submitButton.onclick = async function() {
     await uploadZip();
@@ -682,6 +681,19 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
         const octokit = new MyOctokit({
           auth: token,
         });
+        octokit.hook.wrap('request', async (request, options) => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 60000);
+          try {
+            options.request.signal = controller.signal;
+            return await request(options);
+          } catch (error) {
+            if (controller.signal.aborted) throw new Error('GitHub 要求逾時。請先查看你的提取要求，再重試。');
+            throw error;
+          } finally {
+            clearTimeout(timer);
+          }
+        });
         const submitButton = document.getElementById('addon-submit-button');
         submitButton.disabled = false;
         GitHubManager.octokit = octokit;
@@ -699,19 +711,19 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
     if (prTitle == null || prTitle == "") {
       CelestiaCloudKitManager.page.setStatusKind('warning');
       submissionStatus.innerText = `已取消為 ${filename} 建立提取要求`;
-      return;
+      return false;
     }
     const prBody = prompt("請輸入提取要求的說明", "...");
     if (prBody == null || prBody == "") {
       CelestiaCloudKitManager.page.setStatusKind('warning');
       submissionStatus.innerText = `已取消為 ${filename} 建立提取要求`;
-      return;
+      return false;
     }
     if (!GitHubManager.octokit) {
       CelestiaCloudKitManager.page.setStatusKind('error');
       console.error('尚未登入 GitHub');
       submissionStatus.innerText = '尚未登入 GitHub';
-      return;
+      return false;
     }
     const path = `pending_zip_url/${filename}`;
     const pr = await GitHubManager.octokit.createPullRequest({
@@ -730,13 +742,13 @@ CelestiaCloudKitManager.onDataFetched = function(categories) {
             "wip",
         },
       ],
-    })
+    });
     if (pr && pr.data && pr.data.number) {
       CelestiaCloudKitManager.page.setStatusKind('success');
       submissionStatus.innerHTML = `已建立提取要求，<a href="https://github.com/celestiamobile/celestia-addon-validator/pull/${pr.data.number}">點此查看</a>`;
-    } else {
-      CelestiaCloudKitManager.page.showErrorText('建立提取要求時發生錯誤')
+      return true;
     }
+    throw new Error('建立提取要求時發生錯誤');
   };
 </script>
 <script>
