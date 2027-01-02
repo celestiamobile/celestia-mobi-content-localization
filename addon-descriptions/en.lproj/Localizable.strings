@@ -1699,6 +1699,9 @@
 // English: K2-19 is also known to us as TOI-5145 and TIC 281885301, 952.837 light-years away from Earth, and is a G-type main-sequence star, which has a total of 3 planets, a super-Earth, a sub-Neptune, and a sub-Saturn
 "3CA4A8EC-965E-42F0-B7C9-6EA57729BA01" = "K2-19 is also known to us as TOI-5145 and TIC 281885301, 952.837 light-years away from Earth, and is a G-type main-sequence star, which has a total of 3 planets, a super-Earth, a sub-Neptune, and a sub-Saturn";
 
+// English: WASP-36, also known as TOI-567, is a binary star system located about 1,274 light-years away from Earth in the constellation Hydra, and the host star A has a hot Jupiter that is more than twice the mass of Jupiter and slightly larger than Jupiter, with an orbital period of only about 1.54 days.
+"3CA4EF20-C03C-4E14-92F1-E81214CA4502" = "WASP-36, also known as TOI-567, is a binary star system located about 1,274 light-years away from Earth in the constellation Hydra, and the host star A has a hot Jupiter that is more than twice the mass of Jupiter and slightly larger than Jupiter, with an orbital period of only about 1.54 days.";
+
 // English: NGTS-8 is a star of spectral type K, located at a distance from Earth 1416±18.38314 light-years, a hot Jupiter NGTS-8b was discovered around it in 2019, its mass is slightly smaller than Jupiter, the radius is a little larger than Jupiter, only 5.2 million kilometers from the main star, the orbital period of about 2.5 days, its surface temperature reached 1000 degrees Celsius (1345K).
 "3CB87490-9401-415D-BE97-3E32C4D4C4FF" = "NGTS-8 is a star of spectral type K, located at a distance from Earth 1416±18.38314 light-years, a hot Jupiter NGTS-8b was discovered around it in 2019, its mass is slightly smaller than Jupiter, the radius is a little larger than Jupiter, only 5.2 million kilometers from the main star, the orbital period of about 2.5 days, its surface temperature reached 1000 degrees Celsius (1345K).";
 
@@ -5247,6 +5250,9 @@
 
 // English: The clouds of Earth as seen during the Apollo 17 mission in 1972, specifically from the famous image taken later dubbed the \"Blue Marble\"
 "C1E46A3D-4EB1-9191-C237-9BD646D307FA" = "The clouds of Earth as seen during the Apollo 17 mission in 1972, specifically from the famous image taken later dubbed the \"Blue Marble\"";
+
+// English: This spacecraft was a formal proposal by JHUAPL to send a spacecraft to flyby both one of Uranus' moons and a TNO looking for signs of life hidden in deep underground oceans.\nOut of multiple options available, the proposal (and thus this addon) chose a flyby of Ariel in 2041-11 and Gǃkúnǁʼhòmdímà (2007UK126) in 2052-12. Includes temporary patches for default Uranus system and 2007UK126 during the flyby periods to increase accuracy. The proposal was not chosen in favor of Uranus Orbiter and Probe. If you have my UOP addon(s) the patches will not load.
+"C216519B-6739-4F10-807D-572914F89B7B" = "This spacecraft was a formal proposal by JHUAPL to send a spacecraft to flyby both one of Uranus' moons and a TNO looking for signs of life hidden in deep underground oceans.\nOut of multiple options available, the proposal (and thus this addon) chose a flyby of Ariel in 2041-11 and Gǃkúnǁʼhòmdímà (2007UK126) in 2052-12. Includes temporary patches for default Uranus system and 2007UK126 during the flyby periods to increase accuracy. The proposal was not chosen in favor of Uranus Orbiter and Probe. If you have my UOP addon(s) the patches will not load.";
 
 // English: Gliese 179, also known as Ross 401, is a nearby red dwarf star only about 40.49 light-years away in the constellation Orion. Two planets (a mini-neptunian and a jovian) were discovered orbiting this star
 "C2312828-5861-406C-8BF0-B0D47F72869A" = "Gliese 179, also known as Ross 401, is a nearby red dwarf star only about 40.49 light-years away in the constellation Orion. Two planets (a mini-neptunian and a jovian) were discovered orbiting this star";
